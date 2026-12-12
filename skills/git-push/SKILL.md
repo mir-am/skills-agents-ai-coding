@@ -1,6 +1,6 @@
 ---
 name: git-push
-description: Push feature branch commits, refresh PR Net Cost figures and summarize significant changes
+description: Push feature branch commits, refresh PR verification results and Net Cost figures, and summarize significant changes
 license: MIT
 metadata:
   audience: developers
@@ -14,7 +14,7 @@ metadata:
 - Detect if an open PR exists for the current branch
 - Update the PR's "Changes" section only when the push adds significant new functionality
 - Update the existing PR-linked `CHANGELOG.md` entry only when the PR's high-level scope materially changes, using the PR URL in the changelog bullet, then commit that changelog change to the same branch before pushing
-- Refresh an existing Net Cost breakdown after the final push, including fixes and review edits
+- Rerun affected checks and refresh existing Verification and Net Cost sections, including for fixes and review edits
 - Preserve the existing PR Summary while appending new change entries
 
 ## When to use me
@@ -55,11 +55,11 @@ Use this skill when the user asks to push commits and/or update the PR with the 
    ```bash
    git push
    ```
-7. After the last successful push, update the open PR once using the final pushed diff. If the push failed, leave the PR body alone.
+7. After the last successful push, reassess verification and update the open PR once using the final pushed diff. If the push failed, leave the PR body alone.
 
 ## PR Update Workflow
 
-Decide whether the prose needs an update separately from refreshing the figures. Keep the existing Summary and Changes for fixes to earlier work in the same branch.
+Decide whether the prose needs an update separately from refreshing verification results and line counts. Keep the existing Summary and Changes for fixes to earlier work in the same branch.
 
 ### Detect Open PR
 
@@ -101,7 +101,7 @@ Look at the new commits and decide: **do they add something new to the branch, o
 - Refactor or clean up code that was added in this branch
 - Address code review feedback on existing branch changes
 
-Even when skipping prose edits, check for an existing Net Cost section after pushing.
+Even when skipping prose edits, check for existing Verification and Net Cost sections after pushing.
 
 ### Update CHANGELOG.md and commit it before the final push
 
@@ -149,6 +149,15 @@ Rules:
 - If the branch already exists on remote, include any changelog commit in that same final push
 - If the branch was just published with `git push -u`, do a second push only when a changelog commit was created afterward
 
+### Recheck the affected changes
+
+For an open PR with a generated `## Verification` table, reassess checks against the full PR and the final pushed commit, including changelog updates and fixes.
+
+1. Read the root `AGENTS.md` first and any nested `AGENTS.md` files governing the changed paths. Follow their applicable verification instructions, including any required full suite. Where guidance is absent or incomplete, use project documentation, CI workflows, scripts, build configuration and nearby tests to select checks relevant to the diff.
+2. Run newly applicable checks and rerun checks affected by the push. Reuse earlier results only when you can verify they still cover unchanged inputs. A previous PR row alone is insufficient evidence.
+3. Prepare one `Check | Result | Details` row per relevant check. Include the command or manual check, observed test counts when available and a reason for any non-passing result. Escape table delimiters and leave out secrets and raw logs.
+4. Use ✅ Passed for confirmed success, ❌ Failed for observed failures, ⚠️ Blocked when unable to complete a check or ⏭️ Skipped for an intentional omission. Replace stale passes and remove obsolete checks. If none apply, explain why in a Skipped row.
+
 ### Update PR Description after the final push
 
 After any changelog sync and the final push, read the latest body and commit IDs. Confirm the PR is still open and its head matches the commit just pushed. On a mismatch, skip the edit and warn the user.
@@ -160,7 +169,9 @@ git rev-parse --verify HEAD
 
 For significant changes, append new bullets inside `## Changes`, before issue references or the next heading. Update `## Summary` only if it no longer describes the PR accurately.
 
-If the body contains the `gh-pr` section headed `## Net Cost` with `<summary>View changes by file</summary>`, refresh it even for a fix-only push. Leave PRs without this section in their original format. Use the PR's `baseRefOid` and `headRefOid` as `base_oid` and `head_oid`. Fetch missing commits from their corresponding remotes first.
+Under `## Verification`, replace only the table between a single pair of `<!-- gh-pr:verification:start -->` and `<!-- gh-pr:verification:end -->` comments. Preserve the comments, manual notes and issue links. Skip the table update if the markers are absent and warn if they are incomplete or ambiguous. Never append a second section.
+
+Refresh Net Cost independently when the body contains `## Net Cost` with `<summary>View changes by file</summary>`, even for a fix-only push. Use the PR's `baseRefOid` and `headRefOid` as `base_oid` and `head_oid`. Fetch missing commits from their corresponding remotes first.
 
 ```bash
 git diff --find-renames --numstat -z "$base_oid...$head_oid" --
