@@ -1,6 +1,6 @@
 ---
 name: git-push
-description: Push commits to feature branch and update open PR description with new changes
+description: Push feature branch commits, refresh PR Net Cost figures and summarize significant changes
 license: MIT
 metadata:
   audience: developers
@@ -14,7 +14,7 @@ metadata:
 - Detect if an open PR exists for the current branch
 - Update the PR's "Changes" section only when the push adds significant new functionality
 - Update the existing PR-linked `CHANGELOG.md` entry only when the PR's high-level scope materially changes, using the PR URL in the changelog bullet, then commit that changelog change to the same branch before pushing
-- Skip PR updates for commits that fix bugs or mistakes from earlier commits in the same branch
+- Refresh an existing Net Cost breakdown after the final push, including fixes and review edits
 - Preserve the existing PR Summary while appending new change entries
 
 ## When to use me
@@ -32,7 +32,7 @@ Use this skill when the user asks to push commits and/or update the PR with the 
 
 1. Check current branch: `git branch --show-current`
 2. If on `master` or `main` → error: "Error: Cannot push directly to master/main. Switch to a feature branch."
-3. Check for unpushed commits:
+3. If the branch already exists on the remote, check for unpushed commits:
    ```bash
    git log origin/<branch>..HEAD --oneline
    ```
@@ -49,27 +49,26 @@ Use this skill when the user asks to push commits and/or update the PR with the 
    ```bash
    git push -u origin <branch-name>
    ```
-4. Only run pre-push PR detection, PR body updates, and changelog sync when the remote branch already exists and an open PR can already be associated with it
+4. Detect the open PR, analyze the outgoing commits and prepare any changelog sync before the final push. For a new remote branch do this after the initial push.
 5. If the branch was just published and a later changelog sync creates a dedicated `CHANGELOG.md` commit, push a second time so that new changelog commit reaches the same branch
 6. If the branch already existed on remote, finish with the normal push:
    ```bash
    git push
    ```
+7. After the last successful push, update the open PR once using the final pushed diff. If the push failed, leave the PR body alone.
 
 ## PR Update Workflow
 
-When the remote branch already exists, check for an open PR before the final push and update its description when needed.
-If the branch was not yet on remote, do the initial `git push -u` first; only then try PR detection and any follow-up sync work.
-Only update the PR description when the outgoing commits add something new. Do not update it for fixes to earlier work in the same branch.
+Decide whether the prose needs an update separately from refreshing the figures. Keep the existing Summary and Changes for fixes to earlier work in the same branch.
 
 ### Detect Open PR
 
 ```bash
-pr_json="$(gh pr view --json number,url,body --jq '{number: .number, url: .url, body: .body}' 2>&1)"
+pr_json="$(gh pr view --json state,number,url,body 2>&1)"
 status=$?
 ```
 
-- If `status` is `0` → PR found; proceed to analyzing the new commits
+- If `status` is `0`, proceed only for an `OPEN` PR and retain its URL as `pr_url`
 - If `pr_json` clearly indicates no open PR for this branch → skip PR update and just report the push
 - If `status` is non-zero for any other reason → surface the `gh` error instead of treating it like no PR exists
 
@@ -102,49 +101,15 @@ Look at the new commits and decide: **do they add something new to the branch, o
 - Refactor or clean up code that was added in this branch
 - Address code review feedback on existing branch changes
 
-The simple rule: if the commit makes the PR do something it didn't do before, update Changes. If it fixes or polishes what the PR already does, skip the update.
+Even when skipping prose edits, check for an existing Net Cost section after pushing.
 
-When skipping, just report the push: "Pushed to `<branch>`. PR not updated (commit fixes/polishes existing branch work)."
-
-### Update PR Description
-
-Only reach this step if the new commits are significant (see above).
-
-1. Fetch the current PR body:
-   ```bash
-   gh pr view <number> --json body --jq .body
-   ```
-2. Analyze the new commits and session context
-3. Generate new bullet points for the `## Changes` section (same style as `gh-pr` skill)
-4. Append the new bullet points to the existing `## Changes` section
-5. Keep the `## Summary` section unchanged unless it no longer reflects the PR accurately — if so, update it
-6. Write the updated body back:
-   ```bash
-   gh pr edit <number> --body "<updated body>"
-   ```
-
-### Updated Description Format
-
-Preserve the existing structure from the `gh-pr` skill:
-
-```markdown
-## Summary
-<existing or updated 2-3 sentence overview>
-
-## Changes
-- <existing change 1>
-- <existing change 2>
-- <new change from latest push>
-- <new change from latest push>
-```
-
-### Update CHANGELOG.md and Commit It
+### Update CHANGELOG.md and commit it before the final push
 
 Only reach this step if an open PR exists for the current branch and the outgoing commits materially change what the PR delivers.
 
 1. Check whether root `CHANGELOG.md` exists and contains exactly one `## [Unreleased]` section
 2. Within the `## [Unreleased]` section, find the existing changelog bullet for that PR number, whether it uses `(#<pr-number>)` or `([#<pr-number>](<pr-url>))`
-3. Re-evaluate the PR's high-level purpose after the push
+3. Re-evaluate the PR's high-level purpose using the outgoing commits
 4. Update that one-line bullet only if the old wording no longer reflects the PR's overall scope
 5. If the best matching changelog subsection changed, move the bullet to the better subsection
 6. If `CHANGELOG.md` changed, stage only that file:
@@ -183,6 +148,34 @@ Rules:
 - If `CHANGELOG.md` already has unrelated local edits that make the sync unsafe or ambiguous, skip changelog editing and warn the user instead of guessing
 - If the branch already exists on remote, include any changelog commit in that same final push
 - If the branch was just published with `git push -u`, do a second push only when a changelog commit was created afterward
+
+### Update PR Description after the final push
+
+After any changelog sync and the final push, read the latest body and commit IDs. Confirm the PR is still open and its head matches the commit just pushed. On a mismatch, skip the edit and warn the user.
+
+```bash
+gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
+git rev-parse --verify HEAD
+```
+
+For significant changes, append new bullets inside `## Changes`, before issue references or the next heading. Update `## Summary` only if it no longer describes the PR accurately.
+
+If the body contains the `gh-pr` section headed `## Net Cost` with `<summary>View changes by file</summary>`, refresh it even for a fix-only push. Leave PRs without this section in their original format. Use the PR's `baseRefOid` and `headRefOid` as `base_oid` and `head_oid`. Fetch missing commits from their corresponding remotes first.
+
+```bash
+git diff --find-renames --numstat -z "$base_oid...$head_oid" --
+git diff --find-renames --shortstat "$base_oid...$head_oid" --
+```
+
+- Rebuild the totals line and collapsed table from the whole PR, including any changelog commit. Sort by signed numeric net (additions minus deletions) descending, then full path ascending. Show zero as `0`, gains with `+` and losses and deletions with `−`. Use singular labels for one.
+- Parse NUL-delimited records as bytes, splitting only the first two tabs. For an empty path, read the next two paths as one rename, show `old → new` and sort by the new path. Escape paths for Markdown tables. List binary files (`-` counts) last alphabetically, counting them as files with no line contribution. Keep the Total row last and verify against `--shortstat`.
+- Replace only the generated block through its closing `</details>`. Preserve the layout, issue references and unrelated edits. If the block is ambiguous or the diff cannot be verified, skip the figures and warn the user.
+
+Only if the body changed, write the complete Markdown to a temporary UTF-8 file outside the repository. Pass its path as `body_file` and submit all changes in one edit.
+
+```bash
+gh pr edit "$pr_url" --body-file "$body_file"
+```
 
 ## Error Handling
 
