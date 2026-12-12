@@ -1,6 +1,6 @@
 ---
 name: gh-pr
-description: Create GitHub pull requests with Conventional Commits titles and descriptions based on branch changes
+description: Create GitHub pull requests with Conventional Commits titles, a summary and a collapsible Net Cost breakdown
 license: MIT
 metadata:
   audience: developers
@@ -13,7 +13,7 @@ metadata:
 - Validate feature branch has commits ahead of master/main
 - Push branch to remote if needed
 - Summarize the branch changes in a PR title that follows Conventional Commits
-- Create concise PR description with summary and 3-5 key changes
+- Summarize 3-5 key changes and show line totals with a collapsible table sorted by net change
 - Link GitHub issue if working on one in current session
 - Create GitHub PR using `gh` CLI and self-assign it to the authenticated GitHub user
 - Update root `CHANGELOG.md` when present with one PR-linked unreleased bullet using the PR URL, then commit and push that changelog update back to the same branch
@@ -67,23 +67,58 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
 
 - Analyze commits, diffs, and session context
 - Summarize many commits into 3-5 key points (avoid listing every commit)
-- Format (only these sections):
+- Use the following layout. Replace the sample numbers and paths with the PR's actual diff. Keep `## Net Cost` last and put any issue reference above it.
   ```markdown
   ## Summary
   <2-3 sentence overview of what was accomplished>
-  
+
   ## Changes
   - <key change 1>
   - <key change 2>
   - <key change 3>
   - <key change 4 (if needed)>
   - <key change 5 (if needed)>
+
+  ## Net Cost
+
+  **4 files changed** · 🟢 **+16** additions · 🔴 **−11** deletions · **+5 net lines**
+
+  <details>
+  <summary>View changes by file</summary>
+
+  | File | Additions | Deletions | Net ↓ |
+  | --- | ---: | ---: | ---: |
+  | `src/parser.ts` | +12 | −2 | **+10** |
+  | `old.md` → `guide.md` | +4 | −4 | **0** |
+  | `tests/legacy.ts` | 0 | −5 | **−5** |
+  | `logo.png` (binary) | — | — | — |
+  | **Total** | **+16** | **−11** | **+5** |
+
+  </details>
   ```
+
+### Calculate Net Cost
+
+After pushing, use the actual PR base repository and branch, including any explicit base. Set `base_remote` to its remote or URL and `base_branch` to its branch name. Use the pushed commit for `head_oid`. Stop the calculation if a command fails.
+
+```bash
+git fetch "$base_remote" "refs/heads/$base_branch"
+base_oid="$(git rev-parse --verify FETCH_HEAD)"
+head_oid="$(git rev-parse --verify HEAD)"
+git diff --find-renames --numstat -z "$base_oid...$head_oid" --
+git diff --find-renames --shortstat "$base_oid...$head_oid" --
+```
+
+- Compare the merge base to the pushed head across the entire PR. Exclude working tree edits and avoid summing individual commits.
+- Process `--numstat -z` programmatically as a byte stream. Shell variables discard NULs. Split each record at the first two tabs for additions and deletions. An empty path means the next two NUL fields are the old and new paths of one rename. Display both with an arrow and sort by the new path. Format paths as inline code, escaping table pipes, backticks and control characters safely.
+- Compute **net = additions − deletions** for each text file. Sort by signed numeric net descending, then by full path ascending. Put binary files (`-` for both counts) last in path order. They count toward files changed and contribute no lines.
+- Sum the numeric columns and check the totals against `--shortstat`. Show positive additions and net gains with `+`, deletions and net losses with `−`, and zero as `0`. Use singular labels for one. Keep the totals row last and preserve the blank lines inside the collapsed `<details>`.
+- If the diff is incomplete or totals disagree, resolve the discrepancy before publishing the figures. If unavailable, warn the user and omit the section.
 
 ## Base Branch Detection
 
-- Primary: `master`
-- Fallback: `main` (if master doesn't exist)
+- Use the explicitly requested base for both the diff and PR when supplied.
+- Otherwise prefer `master` and fall back to `main`.
 - Check: `git rev-parse --verify master 2>/dev/null && echo "master" || echo "main"`
 
 ## Assignee Resolution
@@ -96,7 +131,7 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
 
 If the agent is working on a GitHub issue in the current session:
 1. Check session context for issue number (e.g., working on issue #123)
-2. Add issue reference to PR body footer:
+2. Put the issue reference on its own line after Changes, outside and before Net Cost:
    ```markdown
    ---
    Closes #<issue-number>
@@ -104,12 +139,11 @@ If the agent is working on a GitHub issue in the current session:
 
 ## Create PR
 
-Execute the pull request creation:
+Write the complete Markdown to a temporary UTF-8 file outside the repository. Pass its path as `body_file` so shell expansion cannot change paths or backticks.
 ```bash
-gh pr create --base <master-or-main> --assignee @me --title "<title>" --body "<description>"
+gh pr create --base "$base_branch" --assignee @me --title "$title" --body-file "$body_file"
 ```
 
-- If working on an issue, append `Closes #<issue-number>` to the description
 - Always include `--assignee @me` so the PR is assigned to the signed-in `gh` user
 - Capture the created PR number and URL for any follow-up changelog sync, commit, and push
 - Return the PR URL to the user
@@ -193,6 +227,20 @@ Choose the best matching subsection under `## [Unreleased]` based on the PR's hi
 - If multiple matching bullets for the same PR number exist within `## [Unreleased]`, or if matching bullets are found only outside `## [Unreleased]`, treat the changelog as ambiguous and skip editing
 - If an existing plain `(#<pr-number>)` suffix is found, rewrite it to the linked `([#<pr-number>](<pr-url>))` form during the update
 - If changelog sync succeeds and produces a file change, commit and push that `CHANGELOG.md` change to the same PR branch
+
+### Refresh Net Cost after a changelog push
+
+After a successful follow-up push, read the current PR. Confirm it is open and the head matches the pushed commit. Repeat both diff commands in **Calculate Net Cost** using `baseRefOid` and `headRefOid` from the PR, fetching any missing commits first. Preserve all other text, including issue references and manual edits.
+
+```bash
+gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
+```
+
+Replace the single generated section through its closing `</details>` in the latest body. Write the complete result to `body_file` and run the edit only if the body changed. If the section is ambiguous, the head differs or the edit fails, warn that the PR exists but its figures may be stale.
+
+```bash
+gh pr edit "$pr_url" --body-file "$body_file"
+```
 
 ## Error Handling
 

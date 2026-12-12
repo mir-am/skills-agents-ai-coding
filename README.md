@@ -33,7 +33,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | --- | --- | --- |
 | `git-branch` | Create a descriptive feature branch from the repo default branch using session context and current staged/unstaged changes. | `git` |
 | `git-commit` | Smart git commit with branch protection, session-aware staging, and conventional commits. | `git` |
-| `git-push` | Push commits to the feature branch, update the open PR description with new changes, and commit/push any synced `CHANGELOG.md` update to the same branch. | `git`, GitHub CLI (`gh`) |
+| `git-push` | Push feature branch commits, refresh existing PR Net Cost figures and update the description and changelog for significant changes. | `git`, GitHub CLI (`gh`) |
 
 ### GitHub Workflow
 
@@ -41,7 +41,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | --- | --- | --- |
 | `gh-issue` | Create a GitHub issue for a bug or feature idea found during an agent session. | `git`, GitHub CLI (`gh`) |
 | `gh-issue-fix` | Take a GitHub issue through planning, implementation, testing, commits, and a linked PR without routine approval pauses; the issue closes when the PR is merged. | `git`, GitHub CLI (`gh`) |
-| `gh-pr` | Create GitHub pull requests with Conventional Commits titles and descriptions based on branch changes, self-assign them to the authenticated `gh` user, and commit/push any synced `CHANGELOG.md` entry back to the same PR branch. | `git`, GitHub CLI (`gh`) |
+| `gh-pr` | Create and self-assign PRs with Conventional Commits titles, a summary and a Net Cost section showing line totals and a collapsible file breakdown sorted by net change. Sync the changelog when present. | `git`, GitHub CLI (`gh`) |
 | `gh-pr-merge` | Squash-merge a GitHub PR after checking merge requirements, verify the result, and delete its source branch on GitHub unless retention is requested, preserving local branches and work. | GitHub CLI (`gh`) |
 | `gh-protect-default-branch` | Protect the default branch from direct pushes so changes land only via pull requests. | GitHub CLI (`gh`), repository admin permissions |
 
