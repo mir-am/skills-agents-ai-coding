@@ -1,6 +1,6 @@
 ---
 name: gh-pr
-description: Create GitHub pull requests with smart title and description from branch commits
+description: Create GitHub pull requests with Conventional Commits titles and descriptions based on branch changes
 license: MIT
 metadata:
   audience: developers
@@ -12,7 +12,7 @@ metadata:
 
 - Validate feature branch has commits ahead of master/main
 - Push branch to remote if needed
-- Generate PR title summarizing all commits + session work (no type prefix)
+- Summarize the branch changes in a PR title that follows Conventional Commits
 - Create concise PR description with summary and 3-5 key changes
 - Link GitHub issue if working on one in current session
 - Create GitHub PR using `gh` CLI and self-assign it to the authenticated GitHub user
@@ -47,15 +47,21 @@ Use this skill when the user asks to create a GitHub pull request from the curre
 
 ## PR Title Generation
 
-- Analyze all commit messages in the branch
-- Analyze agent's session context and work completed
-- Summarize into one cohesive title (no type prefix)
-- If commits use conventional format (`feat:`, `fix:`), strip type prefixes
-- Capitalize first letter
-- Examples:
-  - `Add CSV export functionality and update documentation`
-  - `Resolve NPE in call graph builder`
-  - `Implement parallel test execution`
+Review all branch commits, the diff, and the session context. Summarize the PR's main change in one line using the same Conventional Commits 1.0.0 subject format as `git-commit`.
+
+```text
+<type>[optional scope][!]: <description>
+```
+
+- Choose one lowercase type for the overall change, even when commits use different types or lack prefixes. Use `feat` for a new feature, `fix` for a bug fix, or another appropriate type such as `docs`, `refactor`, or `test`.
+- Include a scope in parentheses when it clarifies the affected area. For breaking changes, put `!` immediately before the colon.
+- Follow the colon with a space and a concise imperative description. Start with a lowercase verb, preserve names and acronyms, and omit the trailing period.
+
+### Example titles
+
+- `feat(mcp): expose live Sim state through a read-only observer`
+- `docs: update the installation guide`
+- `feat(api)!: require authentication for exports`
 
 ## PR Description Generation
 
