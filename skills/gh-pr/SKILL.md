@@ -1,6 +1,6 @@
 ---
 name: gh-pr
-description: Create GitHub pull requests with Conventional Commits titles, a summary and a collapsible Net Cost breakdown
+description: Create GitHub pull requests with Conventional Commits titles, project-specific verification results and a collapsible Net Cost breakdown
 license: MIT
 metadata:
   audience: developers
@@ -13,6 +13,7 @@ metadata:
 - Validate feature branch has commits ahead of master/main
 - Push branch to remote if needed
 - Summarize the branch changes in a PR title that follows Conventional Commits
+- Run the project's relevant checks and report their results in a visible Verification table
 - Summarize 3-5 key changes and show line totals with a collapsible table sorted by net change
 - Link GitHub issue if working on one in current session
 - Create GitHub PR using `gh` CLI and self-assign it to the authenticated GitHub user
@@ -37,6 +38,22 @@ Use this skill when the user asks to create a GitHub pull request from the curre
    - Try: `git log master..HEAD --oneline`
    - Fallback: `git log main..HEAD --oneline`
 4. If no commits ahead → warn user and exit
+
+## Verify the PR changes
+
+1. Read the root `AGENTS.md` first. Review the full diff from the merge base to the PR head and read any nested `AGENTS.md` files that apply to changed paths. Follow their verification requirements, including working directories, environment setup and any required full suite. More specific instructions apply within their scope.
+2. Where guidance is missing or incomplete, inspect the project's README, contributor guide, CI workflows, task scripts, build configuration and nearby tests. Choose checks that exercise the changes using the project's existing tools. For example, run a regression test for a bug fix, exercise changed CLI options or validate links and examples for documentation. Avoid unrelated checks.
+3. Before opening the PR, run the selected checks against the changes being submitted. Reuse earlier local or CI results only when you can verify they cover the same revision. If the code changes, rerun affected checks. Respect project requirements about failures and report any remaining gaps.
+4. Record one row per check. Name the command or manual check, give the observed outcome and include test counts when available. Explain every non-passing result briefly. Escape Markdown table delimiters and leave out secrets and raw logs.
+
+| Result | When to use it |
+| --- | --- |
+| ✅ Passed | The check ran successfully and you verified the result. |
+| ❌ Failed | The check ran and reported a failure. |
+| ⚠️ Blocked | A dependency, permission or environment issue prevented completion. |
+| ⏭️ Skipped | A relevant check was deliberately omitted. State why. |
+
+If no applicable check can be identified, include a Skipped row explaining what you inspected. Never infer a pass from a configured command, a pending CI run or a previous PR description.
 
 ## Push Workflow
 
@@ -67,7 +84,7 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
 
 - Analyze commits, diffs, and session context
 - Summarize many commits into 3-5 key points (avoid listing every commit)
-- Use the following layout. Replace the sample numbers and paths with the PR's actual diff. Keep `## Net Cost` last and put any issue reference above it.
+- Fill in the verification rows from the checks above and replace the sample numbers and paths with the PR's actual diff. Keep Verification visible directly above the final Net Cost section. Retain the HTML comments around the table for later updates.
   ```markdown
   ## Summary
   <2-3 sentence overview of what was accomplished>
@@ -78,6 +95,16 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
   - <key change 3>
   - <key change 4 (if needed)>
   - <key change 5 (if needed)>
+
+  ## Verification
+
+  <!-- gh-pr:verification:start -->
+
+  | Check | Result | Details |
+  | --- | --- | --- |
+  | <command or manual check> | <status> | <observed result, count or reason> |
+
+  <!-- gh-pr:verification:end -->
 
   ## Net Cost
 
@@ -131,7 +158,7 @@ git diff --find-renames --shortstat "$base_oid...$head_oid" --
 
 If the agent is working on a GitHub issue in the current session:
 1. Check session context for issue number (e.g., working on issue #123)
-2. Put the issue reference on its own line after Changes, outside and before Net Cost:
+2. Put the issue reference on its own line after Changes, before Verification:
    ```markdown
    ---
    Closes #<issue-number>
@@ -228,15 +255,17 @@ Choose the best matching subsection under `## [Unreleased]` based on the PR's hi
 - If an existing plain `(#<pr-number>)` suffix is found, rewrite it to the linked `([#<pr-number>](<pr-url>))` form during the update
 - If changelog sync succeeds and produces a file change, commit and push that `CHANGELOG.md` change to the same PR branch
 
-### Refresh Net Cost after a changelog push
+### Refresh Verification and Net Cost after a changelog push
 
-After a successful follow-up push, read the current PR. Confirm it is open and the head matches the pushed commit. Repeat both diff commands in **Calculate Net Cost** using `baseRefOid` and `headRefOid` from the PR, fetching any missing commits first. Preserve all other text, including issue references and manual edits.
+After a successful follow-up push, reassess verification for the changelog change. Run any newly applicable or affected checks, including checks that cover the entire diff. Read the current PR and confirm it is open and the head matches the pushed commit.
 
 ```bash
 gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
 ```
 
-Replace the single generated section through its closing `</details>` in the latest body. Write the complete result to `body_file` and run the edit only if the body changed. If the section is ambiguous, the head differs or the edit fails, warn that the PR exists but its figures may be stale.
+- Update only the table between the verification comments. Keep still-valid results for unaffected checks. Replace outdated results even when a rerun was blocked or skipped.
+- Repeat both diff commands in **Calculate Net Cost** using the PR's `baseRefOid` and `headRefOid`, fetching missing commits first. Replace the generated Net Cost section through its closing `</details>`.
+- Preserve issue references and manual edits. Skip any missing or ambiguous block and warn the user. On a head mismatch, skip the edit. Otherwise write the complete result to `body_file` and submit one edit only if the body changed. Report any stale results if the update fails.
 
 ```bash
 gh pr edit "$pr_url" --body-file "$body_file"
