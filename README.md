@@ -60,7 +60,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | Skill | What it does | Requirements |
 | --- | --- | --- |
 | `changelog-bump-ver` | Promote `CHANGELOG.md` unreleased notes into the next release, infer the current SemVer bump style when possible, add a dated release heading, recreate an empty `[Unreleased]` template with `Misc` at the end, and update direct Maven project versions in `pom.xml` files to the next development `-SNAPSHOT` version. | none |
-| `make-changelog` | Create an initial `CHANGELOG.md` with unreleased entries using Keep a Changelog format plus a `Misc` section for notable code changes that do not fit the standard sections. | `git` |
+| `make-changelog` | Create an initial `CHANGELOG.md` in Keep a Changelog format. Link `Added` and `Misc` entries to identifiable merged PRs and report how many entries have links. | `git`, optional GitHub CLI (`gh`) for PR lookup |
 | `gh-pr-release` | Prepare a version bump and open or refresh a release PR. Link to the version in the changelog and compare commits since the previous release. Show separate Net Cost breakdowns for the release and the PR. | `git`, GitHub CLI (`gh`) |
 | `gh-release` | Create an annotated git tag and GitHub prerelease from the latest versioned `CHANGELOG.md` entry, preserve the repo's `Misc` subsection when present, and append a full changelog compare link. | `git`, GitHub CLI (`gh`) |
 
