@@ -22,6 +22,7 @@ opencode-skills/
     gh-issue-fix/
     gh-pr/
     gh-pr-merge/
+    gh-pr-release/
     gh-pr-review/
     gh-release/
     git-branch/
@@ -110,6 +111,7 @@ Each agent is a **single `.md` file** in the `agents/` directory. The filename (
 - Never push directly to `main` or `master`; changes must land through a pull request
 - `gh-pr` reads applicable `AGENTS.md` verification instructions first and fills gaps using project conventions and the PR diff. It shows a Verification table above Net Cost. `git-push` reruns affected checks and refreshes both generated sections after the final push, including fixes that leave PR prose unchanged.
 - Net Cost shows line totals and a collapsible table sorted by signed net lines descending, then path ascending, with binary files last.
+- `gh-pr-release` coordinates version preparation, verification and a release PR. Link to the proposed version in `CHANGELOG.md` without copying its entries or adding the release PR to `[Unreleased]`. Keep Release Net Cost and the GitHub compare link on the same previous release commit and pushed head. Omit both for the first release. Keep the PR's own Net Cost separate and refresh both scopes and links on later pushes. Merging, tagging and publishing remain separate actions.
 - `gh-issue-fix` carries an issue through planning, implementation, validation, commits, and a linked PR without routine approval pauses, unless the user requests a narrower scope. Use a dedicated issue branch, target the detected default branch, and include a closing issue reference; merging remains a separate action, and tool permissions and branch protections still apply.
 - `gh-pr-merge` deletes the remote source branch after verifying a successful merge unless the user requests retaining it. Preserve local branches and uncommitted work, use the source repository for fork PRs, and report merge and cleanup results separately.
 - `python-venv` creates or reuses a project-root `.venv` and verifies exclusion by the root `.gitignore`. Preserve invalid existing environments and ignore-file content; repeated runs must reuse the environment and avoid duplicate ignore rules.

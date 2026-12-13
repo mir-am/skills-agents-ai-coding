@@ -23,6 +23,8 @@ metadata:
 
 Use this skill when the user asks to create a GitHub pull request from the current feature branch.
 
+Route a request to prepare a release PR to `gh-pr-release` when available. If already working under that skill, follow its base, head, release template and create-or-update decision. Apply the verification and PR Net Cost rules below. Skip the generic Summary and Changes template and the entire changelog sync for release PRs. Never add the release PR itself to the fresh `[Unreleased]` section.
+
 ## Prerequisites
 
 - Must be on a feature branch (not master/main)
