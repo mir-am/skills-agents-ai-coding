@@ -181,7 +181,7 @@ git diff --find-renames --shortstat "$base_oid...$head_oid" --
 
 - Rebuild the totals line and collapsed table from the whole PR, including any changelog commit. Sort by signed numeric net (additions minus deletions) descending, then full path ascending. Show zero as `0`, gains with `+` and losses and deletions with `−`. Use singular labels for one.
 - Parse NUL-delimited records as bytes, splitting only the first two tabs. For an empty path, read the next two paths as one rename, show `old → new` and sort by the new path. Escape paths for Markdown tables. List binary files (`-` counts) last alphabetically, counting them as files with no line contribution. Keep the Total row last and verify against `--shortstat`.
-- Replace only the generated block through its closing `</details>`. Preserve everything below it, including the existing `## Related GitHub Issue` or `## Related Jira Ticket` section. Never add a second tracker. Keep manual edits and closing references intact. If the block is ambiguous or the diff cannot be verified, skip the figures and warn the user.
+- Replace only the generated block through its closing `</details>`. Preserve any following issue or ticket section and all manual edits. If the block is ambiguous or the diff cannot be verified, skip the figures and warn the user.
 
 For release PRs, keep the **Preparation PR only** label on that block. Independently refresh the content between the single pair of `gh-pr-release` markers on every push, including fixes. Apply only the **Release links and Net Cost** rules of `gh-pr-release`, without running its branch or publication steps.
 
