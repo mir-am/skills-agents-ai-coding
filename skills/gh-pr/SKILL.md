@@ -1,6 +1,6 @@
 ---
 name: gh-pr
-description: Create GitHub pull requests with Conventional Commits titles, project-specific verification results and a collapsible Net Cost breakdown
+description: Create GitHub PRs with Conventional Commits titles, verification results, Net Cost and optional GitHub issue or Jira links
 license: MIT
 metadata:
   audience: developers
@@ -15,7 +15,7 @@ metadata:
 - Summarize the branch changes in a PR title that follows Conventional Commits
 - Run the project's relevant checks and report their results in a visible Verification table
 - Summarize 3-5 key changes and show line totals with a collapsible table sorted by net change
-- Link GitHub issue if working on one in current session
+- Link related GitHub issues or Jira tickets
 - Create GitHub PR using `gh` CLI and self-assign it to the authenticated GitHub user
 - Update root `CHANGELOG.md` when present with one PR-linked unreleased bullet using the PR URL, then commit and push that changelog update back to the same branch
 
@@ -23,7 +23,7 @@ metadata:
 
 Use this skill when the user asks to create a GitHub pull request from the current feature branch.
 
-Route a request to prepare a release PR to `gh-pr-release` when available. If already working under that skill, follow its base, head, release template and create-or-update decision. Apply the verification and PR Net Cost rules below. Skip the generic Summary and Changes template and the entire changelog sync for release PRs. Never add the release PR itself to the fresh `[Unreleased]` section.
+Route a request to prepare a release PR to `gh-pr-release` when available. If already working under that skill, follow its base, head, release template and create-or-update decision. Apply the verification, PR Net Cost and tracker selection rules below. Skip the generic Summary and Changes template and the entire changelog sync for release PRs. Never add the release PR itself to the fresh `[Unreleased]` section.
 
 ## Prerequisites
 
@@ -86,7 +86,7 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
 
 - Analyze commits, diffs, and session context
 - Summarize many commits into 3-5 key points (avoid listing every commit)
-- Fill in the verification rows from the checks above and replace the sample numbers and paths with the PR's actual diff. Keep Verification visible directly above the final Net Cost section. Retain the HTML comments around the table for later updates.
+- Fill in the verification rows from the checks above and replace the sample numbers and paths with the PR's actual diff. Keep Verification visible directly above Net Cost. Retain the HTML comments around the table for later updates.
   ```markdown
   ## Summary
   <2-3 sentence overview of what was accomplished>
@@ -126,6 +126,19 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
   </details>
   ```
 
+### Tracker selection
+
+End the PR body after Net Cost with **one** heading below, a blank line and one line of clickable references. Separate multiple links with commas. Omit the section if no related issue or ticket is confirmed.
+
+- `## Related GitHub Issue` — use `[#123](https://github.com/owner/repo/issues/123)`. For automatic closure on merge into the default branch, use plain `Closes #123` or `Closes owner/repo#123`.
+- `## Related Jira Ticket` — use `[APP-123](https://example.atlassian.net/browse/APP-123)` with the supplied ticket URL or the project's confirmed Jira base URL.
+
+Use only the user's chosen tracker or the active task's tracker. Break ties using repository conventions, then GitHub. Skip links the PR audience should not see. For unverified GitHub numbers, check the target repository and exclude PRs (`is_pr: true`).
+
+```bash
+gh api --hostname "$host" "repos/$repo/issues/$number" --jq '{url: .html_url, is_pr: has("pull_request")}'
+```
+
 ### Calculate Net Cost
 
 After pushing, use the actual PR base repository and branch, including any explicit base. Set `base_remote` to its remote or URL and `base_branch` to its branch name. Use the pushed commit for `head_oid`. Stop the calculation if a command fails.
@@ -156,16 +169,6 @@ git diff --find-renames --shortstat "$base_oid...$head_oid" --
 - Use `--assignee @me` with `gh pr create`
 - Do not derive the assignee from local git config such as `git config user.name` or email
 
-## Issue Linking
-
-If the agent is working on a GitHub issue in the current session:
-1. Check session context for issue number (e.g., working on issue #123)
-2. Put the issue reference on its own line after Changes, before Verification:
-   ```markdown
-   ---
-   Closes #<issue-number>
-   ```
-
 ## Create PR
 
 Write the complete Markdown to a temporary UTF-8 file outside the repository. Pass its path as `body_file` so shell expansion cannot change paths or backticks.
@@ -175,6 +178,7 @@ gh pr create --base "$base_branch" --assignee @me --title "$title" --body-file "
 
 - Always include `--assignee @me` so the PR is assigned to the signed-in `gh` user
 - Capture the created PR number and URL for any follow-up changelog sync, commit, and push
+- Verify any tracker links and closing references with `gh pr view "$pr_url" --json body,closingIssuesReferences`.
 - Return the PR URL to the user
 
 ## CHANGELOG.md Sync
@@ -267,7 +271,7 @@ gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
 
 - Update only the table between the verification comments. Keep still-valid results for unaffected checks. Replace outdated results even when a rerun was blocked or skipped.
 - Repeat both diff commands in **Calculate Net Cost** using the PR's `baseRefOid` and `headRefOid`, fetching missing commits first. Replace the generated Net Cost section through its closing `</details>`.
-- Preserve issue references and manual edits. Skip any missing or ambiguous block and warn the user. On a head mismatch, skip the edit. Otherwise write the complete result to `body_file` and submit one edit only if the body changed. Report any stale results if the update fails.
+- Preserve tracker links and manual edits. Skip any missing or ambiguous block and warn the user. On a head mismatch, skip the edit. Otherwise write the complete result to `body_file` and submit one edit only if the body changed. Report any stale results if the update fails.
 
 ```bash
 gh pr edit "$pr_url" --body-file "$body_file"

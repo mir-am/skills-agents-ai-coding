@@ -76,7 +76,7 @@ Continue automatically when implementation and validation are complete:
    gh pr list --repo <owner/repo> --head <issue-branch> --state open --json number,url,headRefName,headRepository,headRepositoryOwner,baseRefName,body
    ```
    For forks, identify the head repository as well as the branch so a similarly named branch is not mistaken for this work. Surface API/authentication errors instead of treating them as an empty result.
-3. Prepare the PR body with `Closes #<issue-number>` before creation so merging into the default branch closes the issue. For an explicitly requested cross-repository issue reference, use `Closes <owner/repo>#<issue-number>`.
+3. End the PR body with `## Related GitHub Issue`, a blank line and `Closes #<issue-number>`. For an explicitly requested cross-repository issue, use `Closes <owner/repo>#<issue-number>`.
 4. If no matching PR exists, invoke `gh-pr` with the issue context and the detected default branch as the explicit base, overriding that helper's `master`/`main` fallback. Let it push the branch, self-assign the PR, and perform its conditional changelog sync. If the helper is unavailable, push the issue branch and create the PR directly:
    ```bash
    git push -u <push-remote> <issue-branch>

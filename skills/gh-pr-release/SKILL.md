@@ -128,7 +128,7 @@ Apply `gh-pr` Net Cost formatting independently to each range. Read NUL-delimite
 
 ## 5. Render the release PR
 
-Follow any required PR template. Substitute real values below. Keep the summary short, mention breaking changes or migration steps prominently when relevant, and omit empty optional sections. Link to the versioned changelog once. Do not copy changelog entries, category lists or a commit log into the PR. Keep the markers, distinct table summaries and the final Verification and Net Cost order for `git-push`.
+Follow any required PR template. Substitute real values below. Keep the summary short, mention breaking changes or migration steps prominently when relevant, and omit empty optional sections. Link to the versioned changelog once. Do not copy changelog entries, category lists or a commit log into the PR. Keep the markers, distinct table summaries and Verification immediately above Net Cost for `git-push`.
 
 ```markdown
 ## Release {version}
@@ -192,6 +192,8 @@ Follow any required PR template. Substitute real values below. Keep the summary 
 </details>
 ```
 
+Apply **Tracker selection** from `gh-pr` to append at most one section after PR Net Cost. Include only issues or tickets addressed by the release preparation itself. Ignore references from the release history.
+
 Check boxes only for completed work. Use ✅ Passed, ❌ Failed, ⚠️ Blocked or ⏭️ Skipped based on evidence. For an oversized body, keep both totals and links and omit the large release file table first. Keep each generated block unambiguous.
 
 ## 6. Open or refresh once
@@ -203,7 +205,7 @@ gh pr create --repo "$repo" --base "$base_branch" --head "$head" \
   --assignee @me --title "$title" --body-file "$body_file"
 ```
 
-For an existing PR, first re-read the body and confirm the same open PR and pushed head. Refresh the release block, Verification and PR Net Cost once, preserving manual text, checklist progress and issue references. Never duplicate sections. Edit only if changed.
+For an existing PR, first re-read the body and confirm the same open PR and pushed head. Refresh the release block, Verification and PR Net Cost once, preserving manual text, checklist progress and the chosen tracker's links. Never duplicate sections. Edit only if changed.
 
 ```bash
 gh pr edit "$pr_url" --body-file "$body_file"
