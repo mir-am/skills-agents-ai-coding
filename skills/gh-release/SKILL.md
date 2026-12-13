@@ -13,8 +13,7 @@ metadata:
 - Create an annotated git tag for the newest versioned release in `CHANGELOG.md`
 - Create a GitHub prerelease with notes copied from that same changelog entry
 - Treat the first versioned section below `## [Unreleased]` as the release to publish
-- Preserve the release section subsections and bullets exactly as written in the changelog
-- Preserve the repo's `### Misc` subsection at the end of release notes when present
+- Omit empty categories from the prerelease notes while preserving all populated sections, including `### Misc`
 - Append a `## Full Changelog` section that compares the previous release to the new tag
 - Handle first-release repositories by comparing the default branch's first commit to the new release tag
 
@@ -184,11 +183,9 @@ Read the selected release section from its heading line until the next `## ` hea
 
 Rules:
 - Exclude the selected heading line from the notes body
-- Preserve all subsection headings and bullets exactly as written
-- Keep blank lines and subsection order intact
-- Do not invent missing `Added`, `Changed`, `Fixed`, or other subsections
-- Allow nonstandard subsections and keep them unchanged
-- Preserve `### Misc` exactly as written as the final subsection when the changelog uses the repo's extended template
+- Filter only the generated notes. Leave `CHANGELOG.md` untouched.
+- Omit each `###` category with no notes before the next level-three or level-two heading or end of file. This includes `Misc` and custom categories. Whitespace, HTML comments and link definitions alone do not count as notes. Ignore heading-like lines inside fenced code.
+- Preserve introductory text and populated sections in order, including their headings, PR links, prose, lists, tables and code. Do not invent missing categories.
 
 Example release body extracted from `CHANGELOG.md`:
 
@@ -278,7 +275,7 @@ Repository URL guidance:
 Body construction rules:
 - Do not repeat the release heading line from `CHANGELOG.md`
 - Do not add extra summary prose above the changelog notes
-- Keep the exact subsection content from the changelog
+- Use the filtered notes from Step 3 without rewriting retained content
 - Always include the `## Full Changelog` section at the end
 
 ### Step 7: Write the Prerelease Notes File
@@ -405,7 +402,7 @@ When scanning for the release to publish:
 
 ## Release Body Example
 
-Given this changelog excerpt:
+Given an existing changelog with an empty `Changed` category under `v0.5.0`:
 
 ```markdown
 ## [Unreleased]
@@ -428,6 +425,8 @@ Given this changelog excerpt:
 
 ### Added
 - Add `gh-release` skill for annotated tags and GitHub prereleases
+
+### Changed
 
 ### Fixed
 - Preserve changelog subsection order in generated release notes
@@ -475,7 +474,7 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 | Annotated tag was created locally but not pushed | Push and verify the tag on `origin` before creating the release |
 | First release with no older version heading | Compare first commit on default branch to new tag |
 | First release with a single commit | Compare that same first commit to the new tag |
-| Release section contains `### Misc` | Preserve it unchanged in the generated notes body |
+| Release section contains empty categories | Omit them from the notes. Preserve populated categories, including `### Misc`. |
 | `gh release create` fails after tag creation | Report partial failure and note that the local tag now exists |
 
 ## Complete Workflow Example

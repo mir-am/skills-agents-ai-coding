@@ -104,7 +104,9 @@ gh api --hostname "$host" -H 'Accept: application/vnd.github.raw+json' \
 ```
 
 - Require the commit to add or modify `CHANGELOG.md`. For a modified file repeat the contents query with the parent SHA. Require a newly added, unique version immediately below the single `## [Unreleased]` section, matching the release PR. Ignore an optional date and normalize an optional `v` prefix. Set `tag` to `vX.Y.Z` unless the project explicitly uses bare `X.Y.Z`. Stop release work on missing evidence, unexpected formats or disagreement.
-- Reuse the **notes** rules in `gh-release` with these committed contents. Its standalone local branch and tag commands do not apply here. Preserve the section below the selected heading through the next level-two heading (exclusive), including `Misc`. Append a blank line, `## Full Changelog` and the base repository's `/compare/<previous-tag>...<tag>` URL.
+- Reuse the **notes** rules in `gh-release` with these committed contents. Its standalone local branch and tag commands do not apply here. Extract only the selected version up to the next level-two heading.
+- Omit empty `###` categories, including `Misc` and custom headings. Whitespace, HTML comments and link definitions alone do not count as notes. Preserve introductory text, populated sections and PR links in order without editing the changelog.
+- Append a blank line, `## Full Changelog` and the base repository's `/compare/<previous-tag>...<tag>` URL.
 - Verify the preceding version's exact tag in the base repository. For a genuine first release use the root commit reachable from `merge_oid` and prefix the link with `First release: `. A missing expected tag is an error. Run only the matching query below.
 
 ```bash

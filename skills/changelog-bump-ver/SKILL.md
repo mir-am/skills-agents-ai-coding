@@ -12,7 +12,7 @@ metadata:
 
 - Promote `## [Unreleased]` entries in `CHANGELOG.md` into a new versioned release section
 - Create a fresh empty `## [Unreleased]` section above the new release
-- Preserve Keep a Changelog structure with empty `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, and `Security` subsections, and include `Misc` at the end for this repo's extended template
+- Keep all seven category headings in the fresh `[Unreleased]` template. Include only populated categories in the new version.
 - Determine the next version using the user's requested bump method when provided
 - Otherwise infer the current bump method from existing changelog history and fall back to `minor` when history is insufficient or unclear
 - Use the current system date from `date +%F` in the new release heading
@@ -172,16 +172,14 @@ Examples:
 - Release `v1.4.3`, method `patch` -> Maven `1.4.4-SNAPSHOT`
 - Release `v2.0.0`, method `major` -> Maven `3.0.0-SNAPSHOT`
 
-### Step 7: Capture the Current Unreleased Content
+### Step 7: Select the notes for the new version
 
-Read the entire `## [Unreleased]` section, including all subsections and bullets, until the next `## ` heading or end of file.
+Read `## [Unreleased]` up to the next level-two heading or end of file. Apply these rules only to the notes going into the new version, including the first release.
 
-Rules:
-- Preserve all existing unreleased notes exactly
-- Keep subsection order as found within the promoted release content
-- Do not silently discard unknown subsections
-- Preserve `### Misc` exactly like the standard subsections when present
-- If the unreleased section is empty, allow the release but warn the user
+- For each `###` heading, inspect the text below it up to the next level-three or level-two heading or end of file. Ignore heading-like lines inside fenced code.
+- Omit the heading and excess blank lines when there are no notes beneath it. Apply this to every category, including `Added`, `Misc` and custom headings. Whitespace, HTML comments and link definitions alone do not count as notes. Preserve file metadata in the changelog.
+- Keep introductory text and populated sections in their original order. Preserve their content exactly, including prose, tables, code, nested lists and clickable PR links. A bullet is not required.
+- If no notes remain, warn the user and write only the dated release heading. Never invent release notes.
 
 ### Step 8: Rewrite CHANGELOG.md
 
@@ -191,7 +189,7 @@ Rewrite `CHANGELOG.md` so the file contains, in order:
 2. A fresh empty `## [Unreleased]` section
 3. A new release heading in this exact format:
    - `## [vX.Y.Z] - YYYY-MM-DD`
-4. The prior unreleased content moved under the new release heading
+4. The release notes selected in Step 7
 5. All older release sections unchanged below
 
 Fresh unreleased template:
@@ -217,8 +215,7 @@ Fresh unreleased template:
 Rules:
 - The new empty unreleased section must appear directly above the new release
 - The new release heading must always include the date from `date +%F`
-- If the promoted unreleased content did not contain one of the standard subsections, do not invent release notes; just move what existed
-- For this repo's extended template, keep `### Misc` as the last subsection in both the promoted release content and the refreshed empty unreleased template
+- Verify the fresh template contains all seven headings with `### Misc` last, the new version has no empty categories and all prior releases remain unchanged
 - Keep surrounding whitespace tidy and consistent
 
 ### Step 9: Update Maven `pom.xml` Files
@@ -314,10 +311,20 @@ When multiple valid version headings exist:
 ## [Unreleased]
 
 ### Added
-- Support SSO login
+- Support SSO login ([#42](https://github.com/owner/repo/pull/42))
+
+### Changed
+
+### Deprecated
+
+### Removed
 
 ### Fixed
 - Resolve session timeout bug
+
+### Security
+
+### Misc
 
 ## [v0.2.0] - 2026-02-10
 
@@ -347,15 +354,10 @@ When multiple valid version headings exist:
 ## [v0.3.0] - 2026-03-19
 
 ### Added
-- Support SSO login
+- Support SSO login ([#42](https://github.com/owner/repo/pull/42))
 
 ### Fixed
 - Resolve session timeout bug
-
-### Security
-
-### Misc
-- Refactor access-control evaluation flow
 
 ## [v0.2.0] - 2026-02-10
 
@@ -409,9 +411,8 @@ Do not change these automatically:
 | Only one prior version heading | Use that version as the base; fallback bump method is `minor` unless the user specifies another |
 | Latest version transition is unclear | Fallback bump method is `minor` |
 | User explicitly requests `major`, `minor`, or `patch` | Use the explicit request even if it differs from history |
-| Unreleased section is empty | Create release anyway, but notify the user |
-| Unreleased section contains `### Misc` | Preserve it under the new release and recreate it in the fresh empty `[Unreleased]` template |
-| Unreleased section contains nonstandard subsections | Preserve them under the new release |
+| Unreleased section is empty or contains only empty headings | Create the dated heading alone and warn the user |
+| `### Misc` or a custom category | Include it in the version only if populated. Always restore `### Misc` in the fresh template. |
 | Mixed `v` and non-`v` release headings | Normalize only the new release heading to `vX.Y.Z` |
 | `pom.xml` has direct project version | Update it to the next snapshot version |
 | `pom.xml` inherits version from parent | Skip it and report the skip |
@@ -451,7 +452,7 @@ Do not change these automatically:
 
 7. **Rewrite changelog:**
     - Create fresh empty `## [Unreleased]` including `### Misc`
-    - Promote current unreleased notes into `## [v0.3.0] - 2026-03-19`
+    - Promote only populated categories and any introductory notes into `## [v0.3.0] - 2026-03-19`
     - Preserve prior entries below
 
 8. **Update Maven versions:**
