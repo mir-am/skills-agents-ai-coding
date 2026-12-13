@@ -41,7 +41,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | --- | --- | --- |
 | `gh-issue` | Create a GitHub issue for a bug or feature idea found during an agent session. | `git`, GitHub CLI (`gh`) |
 | `gh-issue-fix` | Take a GitHub issue through planning, implementation, testing, commits, and a linked PR without routine approval pauses; the issue closes when the PR is merged. | `git`, GitHub CLI (`gh`) |
-| `gh-pr` | Create and self-assign PRs with Conventional Commits titles. Run checks from `AGENTS.md` or infer relevant checks from the project. Show Verification results above Net Cost totals and a collapsible file breakdown. Sync the changelog when present. | `git`, GitHub CLI (`gh`) |
+| `gh-pr` | Create and self-assign PRs with Conventional Commits titles. Run checks from `AGENTS.md` or infer relevant checks from the project. Show Verification results above Net Cost totals and a collapsible file breakdown. Link related GitHub issues or Jira tickets in a single optional section at the bottom. Sync the changelog when present. | `git`, GitHub CLI (`gh`) |
 | `gh-pr-merge` | Check and squash-merge a GitHub PR. For release PRs, tag the verified merge commit and create a GitHub prerelease for human review. Delete the remote source branch unless retention is requested, preserving local work. | GitHub CLI (`gh`) |
 | `gh-protect-default-branch` | Protect the default branch from direct pushes so changes land only via pull requests. | GitHub CLI (`gh`), repository admin permissions |
 

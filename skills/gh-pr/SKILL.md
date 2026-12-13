@@ -1,6 +1,6 @@
 ---
 name: gh-pr
-description: Create GitHub pull requests with Conventional Commits titles, project-specific verification results and a collapsible Net Cost breakdown
+description: Create GitHub pull requests with Conventional Commits titles, project-specific verification results, a collapsible Net Cost breakdown and links to related GitHub issues or Jira tickets
 license: MIT
 metadata:
   audience: developers
@@ -15,7 +15,7 @@ metadata:
 - Summarize the branch changes in a PR title that follows Conventional Commits
 - Run the project's relevant checks and report their results in a visible Verification table
 - Summarize 3-5 key changes and show line totals with a collapsible table sorted by net change
-- Link GitHub issue if working on one in current session
+- Link related GitHub issues or Jira tickets from one tracker at the bottom of the PR description
 - Create GitHub PR using `gh` CLI and self-assign it to the authenticated GitHub user
 - Update root `CHANGELOG.md` when present with one PR-linked unreleased bullet using the PR URL, then commit and push that changelog update back to the same branch
 
@@ -23,7 +23,7 @@ metadata:
 
 Use this skill when the user asks to create a GitHub pull request from the current feature branch.
 
-Route a request to prepare a release PR to `gh-pr-release` when available. If already working under that skill, follow its base, head, release template and create-or-update decision. Apply the verification and PR Net Cost rules below. Skip the generic Summary and Changes template and the entire changelog sync for release PRs. Never add the release PR itself to the fresh `[Unreleased]` section.
+Route a request to prepare a release PR to `gh-pr-release` when available. If already working under that skill, follow its base, head, release template and create-or-update decision. Apply the verification, PR Net Cost and tracker selection rules below. Skip the generic Summary and Changes template and the entire changelog sync for release PRs. Never add the release PR itself to the fresh `[Unreleased]` section.
 
 ## Prerequisites
 
@@ -86,7 +86,8 @@ Review all branch commits, the diff, and the session context. Summarize the PR's
 
 - Analyze commits, diffs, and session context
 - Summarize many commits into 3-5 key points (avoid listing every commit)
-- Fill in the verification rows from the checks above and replace the sample numbers and paths with the PR's actual diff. Keep Verification visible directly above the final Net Cost section. Retain the HTML comments around the table for later updates.
+- Fill in the verification rows from the checks above and replace the sample numbers and paths with the PR's actual diff. Keep Verification visible directly above Net Cost. Retain the HTML comments around the table for later updates.
+- After the template, append at most one section using **Tracker selection** below.
   ```markdown
   ## Summary
   <2-3 sentence overview of what was accomplished>
@@ -156,15 +157,41 @@ git diff --find-renames --shortstat "$base_oid...$head_oid" --
 - Use `--assignee @me` with `gh pr create`
 - Do not derive the assignee from local git config such as `git config user.name` or email
 
-## Issue Linking
+## Tracker selection
 
-If the agent is working on a GitHub issue in the current session:
-1. Check session context for issue number (e.g., working on issue #123)
-2. Put the issue reference on its own line after Changes, before Verification:
-   ```markdown
-   ---
-   Closes #<issue-number>
-   ```
+Identify the issues or tickets this PR addresses from the user's request and active task. Confirm references from branch names and commit messages against the PR diff. Exclude PR numbers, examples, changelog history and unrelated mentions. If a requested link cannot be resolved or shared with the PR audience, omit it, tell the user and continue.
+
+Use one tracker per PR. Follow the user's explicit choice, then the tracker of the task that prompted the PR (`gh-issue-fix` uses GitHub). If both trackers apply and neither is primary, follow the repository's convention, defaulting to GitHub if it has none.
+
+Append only the selected tracker's section at the very bottom, separated by a blank line from Net Cost's closing `</details>` or the last available section. Never include both headings or mix trackers under one heading. Use the exact heading shown even for multiple items, with one bullet per distinct item. Omit the section if there are no confirmed links.
+
+### GitHub
+
+```markdown
+## Related GitHub Issue
+
+- Closes #123
+- [#456](https://github.com/owner/repo/issues/456)
+```
+
+Resolve bare issue numbers against the PR's base repository. If the issue has not already been verified, set `host`, `repo` (`owner/repo`) and `number` from the target issue and check its type and URL.
+
+```bash
+gh api --hostname "$host" "repos/$repo/issues/$number" --jq '{url: .html_url, is_pr: has("pull_request")}'
+```
+
+- Exclude results with `is_pr: true`. Link the number to the issue URL as shown above. For another repository, use `owner/repo#456` as the link label.
+- For each issue the PR should close on merge into the default branch, use a single plain `Closes #123` or `Closes owner/repo#123` bullet. GitHub [links the number and recognizes the closing keyword](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue). Keep this syntax outside code and Markdown links. Use the ordinary link for partial work.
+
+### Jira
+
+```markdown
+## Related Jira Ticket
+
+- [APP-123](https://example.atlassian.net/browse/APP-123)
+```
+
+Link the ticket key to its supplied URL or build `<jira-base-url>/browse/<ticket-key>` using a base URL confirmed by project instructions, tracker configuration or existing project Jira links. Preserve any context path. Never guess a Jira site from the key or GitHub organization.
 
 ## Create PR
 
@@ -175,6 +202,7 @@ gh pr create --base "$base_branch" --assignee @me --title "$title" --body-file "
 
 - Always include `--assignee @me` so the PR is assigned to the signed-in `gh` user
 - Capture the created PR number and URL for any follow-up changelog sync, commit, and push
+- If links were included, check the published body with `gh pr view "$pr_url" --json body,closingIssuesReferences`. Confirm only the selected tracker's section appears, once at the bottom, and GitHub recognizes any intended closing references. Report unresolved discrepancies.
 - Return the PR URL to the user
 
 ## CHANGELOG.md Sync
@@ -267,7 +295,7 @@ gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
 
 - Update only the table between the verification comments. Keep still-valid results for unaffected checks. Replace outdated results even when a rerun was blocked or skipped.
 - Repeat both diff commands in **Calculate Net Cost** using the PR's `baseRefOid` and `headRefOid`, fetching missing commits first. Replace the generated Net Cost section through its closing `</details>`.
-- Preserve issue references and manual edits. Skip any missing or ambiguous block and warn the user. On a head mismatch, skip the edit. Otherwise write the complete result to `body_file` and submit one edit only if the body changed. Report any stale results if the update fails.
+- Preserve everything after Net Cost, including the selected tracker's links, and all manual edits. Skip any missing or ambiguous block and warn the user. On a head mismatch, skip the edit. Otherwise write the complete result to `body_file` and submit one edit only if the body changed. Report any stale results if the update fails.
 
 ```bash
 gh pr edit "$pr_url" --body-file "$body_file"
