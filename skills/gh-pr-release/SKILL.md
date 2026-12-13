@@ -12,11 +12,11 @@ metadata:
 
 - Coordinate `changelog-bump-ver`, `git-commit` and `gh-pr` to prepare a reviewable release on a dedicated branch.
 - Link directly to the new changelog section and show everything since the previous release alongside the cost of the preparation PR.
-- Refresh the same open PR on reruns. Leave merging, tagging and publishing to separate requests.
+- Refresh the same open PR on reruns. Leave the merge to a separate request. When `gh-pr-merge` merges this PR, it tags the verified merge commit and creates a GitHub prerelease for human review.
 
 ## When to use me
 
-Use for requests to prepare, open or refresh a release PR. For a local changelog bump alone use `changelog-bump-ver`. For publishing a GitHub prerelease after merge use `gh-release`.
+Use for requests to prepare, open or refresh a release PR. For a local changelog bump alone use `changelog-bump-ver`. After a manual merge, check for existing automation, tags and releases before using `gh-release` separately. Confirm its target is the intended release commit.
 
 Accept a version, a bump type or neither, e.g. `$gh-pr-release v1.4.0`, `$gh-pr-release patch --draft` or `$gh-pr-release --dry-run`. These are skill inputs.
 
@@ -162,7 +162,8 @@ Follow any required PR template. Substitute real values below. Keep the summary 
 - [ ] Version and changelog verified
 - [ ] Required checks passed
 - [ ] Release PR approved and merged
-- [ ] Tag and release published
+- [ ] Annotated tag and GitHub prerelease verified at the merge commit
+- [ ] Maintainer reviewed the prerelease and approved stable publication
 
 ## Verification
 

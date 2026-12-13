@@ -42,7 +42,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | `gh-issue` | Create a GitHub issue for a bug or feature idea found during an agent session. | `git`, GitHub CLI (`gh`) |
 | `gh-issue-fix` | Take a GitHub issue through planning, implementation, testing, commits, and a linked PR without routine approval pauses; the issue closes when the PR is merged. | `git`, GitHub CLI (`gh`) |
 | `gh-pr` | Create and self-assign PRs with Conventional Commits titles. Run checks from `AGENTS.md` or infer relevant checks from the project. Show Verification results above Net Cost totals and a collapsible file breakdown. Sync the changelog when present. | `git`, GitHub CLI (`gh`) |
-| `gh-pr-merge` | Squash-merge a GitHub PR after checking merge requirements, verify the result, and delete its source branch on GitHub unless retention is requested, preserving local branches and work. | GitHub CLI (`gh`) |
+| `gh-pr-merge` | Check and squash-merge a GitHub PR. For release PRs, tag the verified merge commit and create a GitHub prerelease for human review. Delete the remote source branch unless retention is requested, preserving local work. | GitHub CLI (`gh`) |
 | `gh-protect-default-branch` | Protect the default branch from direct pushes so changes land only via pull requests. | GitHub CLI (`gh`), repository admin permissions |
 
 ### Code Review
@@ -64,7 +64,9 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | `gh-pr-release` | Prepare a version bump and open or refresh a release PR. Link to the version in the changelog and compare commits since the previous release. Show separate Net Cost breakdowns for the release and the PR. | `git`, GitHub CLI (`gh`) |
 | `gh-release` | Create an annotated git tag and GitHub prerelease from the latest versioned `CHANGELOG.md` entry, preserve the repo's `Misc` subsection when present, and append a full changelog compare link. | `git`, GitHub CLI (`gh`) |
 
-Use `$gh-pr-release minor --draft` to prepare a draft or `$gh-pr-release v1.4.0 --dry-run` to preview a specific version. The [release PR workflow](skills/gh-pr-release/SKILL.md) leaves merging and publishing to separate steps.
+Use `$gh-pr-release minor --draft` to prepare a draft or `$gh-pr-release v1.4.0 --dry-run` to preview a specific version. The [release PR workflow](skills/gh-pr-release/SKILL.md) stops at review.
+
+When you ask [`gh-pr-merge`](skills/gh-pr-merge/SKILL.md) to merge a release PR, it creates an annotated tag on the verified merge commit and publishes a GitHub prerelease. A maintainer reviews the prerelease and decides whether to promote it to stable. A manual merge on GitHub does not run the skill.
 
 ### Project Setup
 
