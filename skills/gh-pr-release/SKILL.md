@@ -78,9 +78,12 @@ git switch --no-track -c "$branch" "$base_oid"
 
 ## 3. Prepare and verify
 
-1. Use `changelog-bump-ver` with the resolved bump when it yields the exact target and matches project conventions. Otherwise apply the compatible steps directly. Require one `## [Unreleased]` section, move its notes intact under the dated version heading and restore an empty template above it, including `Misc` last when applicable. Preserve earlier versions, links and custom categories. Update comparison references according to project practice. On reruns verify the existing entry and apply only outstanding changes.
+1. Use `changelog-bump-ver` with the resolved bump when it yields the exact target and matches project conventions. Otherwise apply the compatible steps directly.
+   - Require one `## [Unreleased]` section. Move its notes under the dated version and restore the full empty template above it, including `Misc` last. Preserve older releases and update comparison references according to project practice.
+   - On creation and refresh, omit empty `###` categories only from the proposed version, including `Misc` and custom categories. Whitespace, HTML comments and link definitions alone do not count as notes. Preserve metadata, introductory text, populated sections, formatting and PR links. Prose and code count as content even without bullets.
+   - On reruns, clean up the existing proposed entry in place without repeating the version bump.
 2. Update only project-owned versions and required lockfiles using the project's non-publishing workflow. Respect Maven projects that advance direct project versions to the next development `-SNAPSHOT`. Do not assume a snapshot policy or rewrite unrelated dependencies. Never run a version command that implicitly commits, tags, pushes or publishes.
-3. Review the diff, validate the target version, unique heading, previous entry, empty template and manifests. Use `gh-pr` verification rules. Follow applicable repository instructions first, fill gaps from CI and project tooling, run affected checks, and record observed results. Respect required checks and report unresolved failures.
+3. Review the diff, validate the target version, unique heading, previous entry and manifests. Check that the proposed version has no empty categories and `[Unreleased]` still has its full template. Use `gh-pr` verification rules. Follow applicable repository instructions first, fill gaps from CI and project tooling, run affected checks, and record observed results. Respect required checks and report unresolved failures.
 4. Use `git-commit` with the release title and only reviewed release files. If doing this directly, populate the Bash array `release_paths` with those paths, verify the staged set before committing and follow applicable CI rules. Skip the commit on an unchanged rerun.
 
 ```bash

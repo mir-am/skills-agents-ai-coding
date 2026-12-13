@@ -144,7 +144,7 @@ The `mir-skills-install` and `mir-skills-update` skills provide these workflows 
 4. Validate YAML frontmatter, ensure the directory name matches the skill name, and check referenced resources. Exercise changed commands in an isolated workspace or with stubs as appropriate.
 5. Run `git diff --check` before committing.
 
-Release-oriented skills can compose with each other. For example, `changelog-bump-ver` prepares the latest versioned changelog entry, and `gh-release` publishes that entry as an annotated tag and GitHub prerelease.
+Keep all seven category headings under `[Unreleased]`, with `Misc` last. When preparing or refreshing a version, `changelog-bump-ver` and `gh-pr-release` omit empty categories from that version and preserve earlier releases. Both `gh-release` and `gh-pr-merge` omit empty categories from GitHub prerelease notes without editing the changelog.
 
 ## Adding a New Agent
 
