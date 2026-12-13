@@ -1,6 +1,6 @@
 ---
 name: make-changelog
-description: Create initial CHANGELOG.md with unreleased features using Keep a Changelog format
+description: Create an initial CHANGELOG.md in Keep a Changelog format with clickable links to identifiable merged pull requests
 license: MIT
 metadata:
   audience: developers
@@ -14,7 +14,8 @@ metadata:
 - Extract up to 10 major features from README.md, commit history, and codebase structure
 - Place all extracted entries under [Unreleased] section (no version number yet)
 - Classify entries into Added or Misc based on whether they describe new capabilities or notable catch-all code changes
-- Include empty sections for Changed, Deprecated, Removed, Fixed, Security, and Misc at the end
+- Link each entry to its contributing merged GitHub PRs when the association is clear
+- Keep headings for empty sections and place Misc last
 - Note adherence to Semantic Versioning for future releases
 - Notify if additional important features exist beyond the top 10
 - Provide guidance on moving to versioned releases later
@@ -35,6 +36,7 @@ Use this skill when:
 
 **Optional:**
 - README.md file (used for feature extraction if present)
+- Authenticated GitHub CLI (`gh`) for looking up PRs by commit. Changelog creation also works offline.
 
 **Validation checks:**
 ```bash
@@ -104,13 +106,15 @@ If found, read README.md using Read tool and parse for:
 - Bullet lists describing functionality
 - High-level feature descriptions
 
-**3b. Analyze first-parent history on main/master:**
+**3b. Analyze first-parent history**
+
+Set `history_ref` to the default branch from Step 2, preferring its remote-tracking ref when available (e.g. `origin/main`, otherwise local `main`). Keep the full commit SHA with each candidate.
+
 ```bash
-# Get first-parent commits from default branch
-git log origin/main --first-parent --oneline
-# or
-git log origin/master --first-parent --oneline
+git log --first-parent --format='%H%x09%s' "$history_ref" --
 ```
+
+Capture PR clues before filtering or rewriting subjects. Look for squash suffixes like `(#42)` and merge subjects like `Merge pull request #42 from …`. For generic merge subjects, inspect `git show -s --format=%B "$sha"` for the descriptive PR title. Keep the association even when you discard the generic wording.
 
 Apply smart filtering to identify Added and Misc candidates:
 
@@ -127,7 +131,6 @@ Apply smart filtering to identify Added and Misc candidates:
 - Version-related: "bump", "release", "version"
 - Dependencies: "update deps", "upgrade", "npm update", "yarn upgrade"
 - Trivial changes: "fix typo", "update readme", "add comment", "format code"
-- Generic merge subjects with no useful description (e.g., "Merge pull request #123 ...")
 
 **3c. Scan project structure:**
 ```bash
@@ -157,6 +160,7 @@ Look for directories indicating major features:
   - Example: "Add REST API" (commit) + "API endpoints" (README) → "RESTful API with endpoints"
 - Group related commits
   - Example: "Add JWT auth", "Add login endpoint", "Add user sessions" → "Authentication system with JWT"
+- Carry forward all supporting commit SHAs and PR clues when grouping entries, including matches to README features. Rank entries independently of PR availability.
 
 **Section classification rules:**
 - `### Added` → new features, new subsystems, first-time integrations, or newly introduced user-facing capabilities
@@ -167,7 +171,7 @@ Look for directories indicating major features:
 **Entry formatting:**
 - Convert to past tense if needed
 - Start with capital letter
-- Concise: 50-80 characters max
+- Keep the description concise (50–80 characters, excluding PR links)
 - Focus on user-facing or architectural significance
 - Examples:
   - `Initial project scaffolding and CLI interface`
@@ -190,9 +194,25 @@ Look for directories indicating major features:
 
 Balance the selected entries across `### Added` and `### Misc` based on classification. `### Misc` may remain empty if no suitable catch-all code changes are found.
 
+### Link contributing pull requests
+
+For each selected `Added` or `Misc` entry, trace the change to the commits that introduced it. Resolve `host` and `repo` (`OWNER/REPO`) from the GitHub remote for `history_ref`, accounting for SSH, HTTPS and forks. If you cannot identify the repository, leave entries unlinked. Never include credentials in a link.
+
+When available, use `gh` to confirm the repository and [find PRs associated with a commit](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit), including commits without a PR number. Query each distinct supporting `sha` at most once.
+
+```bash
+gh repo view "https://$host/$repo" --json nameWithOwner,url
+gh api --hostname "$host" --paginate "repos/$repo/commits/$sha/pulls" \
+  --jq '.[] | select(.merged_at != null) | {number, url: .html_url, repo: .base.repo.full_name, title}'
+```
+
+- Use the returned PR number and web URL only when the base repository matches and the merged PR contributed to this entry. Ignore unrelated matches, open PRs and issue references such as `Fixes #42`. A number or similar title alone is insufficient.
+- If GitHub access is unavailable, use only unambiguous local evidence, such as a GitHub merge commit identifying the PR in the known repository. Build its URL as `https://HOST/OWNER/REPO/pull/NUMBER`. If evidence is missing, ambiguous or contradictory, keep the bullet unlinked. Never guess or block changelog creation on a lookup.
+- Append `([#42](PR_URL))` for a verified PR, replacing any existing plain `(#42)` suffix. For grouped entries, list distinct contributing PRs once each inside a single pair of parentheses. Omit the suffix entirely when there is no reliable match.
+
 ### Step 5: Generate CHANGELOG.md
 
-**Template structure:**
+**Template structure with illustrative entries** — substitute the selected entries and their actual PR URLs.
 ```markdown
 # Changelog
 
@@ -204,16 +224,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- [Feature 1]
-- [Feature 2]
-- [Feature 3]
-- [Feature 4]
-- [Feature 5]
-- [Feature 6]
-- [Feature 7]
-- [Feature 8]
-- [Feature 9]
-- [Feature 10]
+- Added CSV export ([#12](https://github.com/owner/repo/pull/12))
+- Initial project scaffolding
 
 ### Changed
 
@@ -226,12 +238,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 ### Misc
+- Consolidated permission checks ([#18](https://github.com/owner/repo/pull/18), [#21](https://github.com/owner/repo/pull/21))
 ```
 
 **Rules:**
 - All features go under `## [Unreleased]` section
 - No version number or date yet
-- Keep empty sections (Changed, Deprecated, Removed, Fixed, Security, Misc) present
+- Keep all section headings even when empty
 - Place each extracted entry in either `### Added` or `### Misc` with `- ` bullet format
 - Use `### Misc` only for notable code or logic changes and merged PRs that do not fit the standard Keep a Changelog sections
 
@@ -242,11 +255,14 @@ Use the Write tool to create the file at project root:
 # File path: ./CHANGELOG.md
 ```
 
-### Step 7: User Confirmation
+### Step 7: Report the result
+
+For every outcome, report how many written entries have at least one PR link and how many remain unlinked. Count each bullet once even if it cites several PRs. Verify the counts sum to the number written. Mention any lookup limitation briefly.
 
 **Standard success message:**
 ```
 ✓ Created CHANGELOG.md with [N] entries under [Unreleased]
+  - [L] entries linked to merged PRs, [U] unlinked
   - File location: CHANGELOG.md
   - Included `### Misc` for notable code changes that do not fit standard Keep a Changelog sections
   - Future versions will follow Semantic Versioning
@@ -260,6 +276,7 @@ Next steps:
 **With overflow notification (>10 features found):**
 ```
 ✓ Created CHANGELOG.md with 10 entries under [Unreleased]
+  - [L] entries linked to merged PRs, [U] unlinked
   - Note: Found [X] additional potential entries. Consider reviewing commits for:
     • [Feature example 1]
     • [Feature example 2]
@@ -274,6 +291,7 @@ Next steps:
 **Low feature count (0-2 features):**
 ```
 ✓ Created CHANGELOG.md with [N] entr(y/ies) under [Unreleased]
+  - [L] entries linked to merged PRs, [U] unlinked
   - Note: Limited entries detected from project analysis. You may want to manually edit CHANGELOG.md to add more details.
 
 Next steps:
@@ -414,11 +432,12 @@ Map directories to feature descriptions:
      - Email notification system
      - API rate limiting
 
-8. **Write CHANGELOG.md** with selected entries split between `### Added` and `### Misc`
+8. **Resolve PR links and write CHANGELOG.md** with selected entries split between `### Added` and `### Misc`. In this example seven entries have a verified PR and three have no reliable match.
 
 9. **User notification:**
    ```
    ✓ Created CHANGELOG.md with 10 features under [Unreleased]
+     - 7 entries linked to merged PRs, 3 unlinked
      - Note: Found 2 additional potential features. Consider reviewing commits for:
        • Email notification system
        • API rate limiting
