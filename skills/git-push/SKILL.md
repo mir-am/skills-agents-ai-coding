@@ -71,6 +71,7 @@ status=$?
 - If `status` is `0`, proceed only for an `OPEN` PR and retain its URL as `pr_url`
 - If `pr_json` clearly indicates no open PR for this branch → skip PR update and just report the push
 - If `status` is non-zero for any other reason → surface the `gh` error instead of treating it like no PR exists
+- For a `gh-pr-release` body identified by its `<!-- gh-pr-release:start -->` or `<!-- gh-pr-release:end -->` marker, skip generic Changes bullets and changelog sync. Preserve the release summary and checklist. Recheck affected work and refresh the release links and costs below after the final push.
 
 ### Analyze New Commits
 
@@ -167,7 +168,7 @@ gh pr view "$pr_url" --json state,body,baseRefOid,headRefOid
 git rev-parse --verify HEAD
 ```
 
-For significant changes, append new bullets inside `## Changes`, before issue references or the next heading. Update `## Summary` only if it no longer describes the PR accurately.
+For significant changes to ordinary PRs, append new bullets inside `## Changes`, before issue references or the next heading. Update `## Summary` only if it no longer describes the PR accurately.
 
 Under `## Verification`, replace only the table between a single pair of `<!-- gh-pr:verification:start -->` and `<!-- gh-pr:verification:end -->` comments. Preserve the comments, manual notes and issue links. Skip the table update if the markers are absent and warn if they are incomplete or ambiguous. Never append a second section.
 
@@ -181,6 +182,12 @@ git diff --find-renames --shortstat "$base_oid...$head_oid" --
 - Rebuild the totals line and collapsed table from the whole PR, including any changelog commit. Sort by signed numeric net (additions minus deletions) descending, then full path ascending. Show zero as `0`, gains with `+` and losses and deletions with `−`. Use singular labels for one.
 - Parse NUL-delimited records as bytes, splitting only the first two tabs. For an empty path, read the next two paths as one rename, show `old → new` and sort by the new path. Escape paths for Markdown tables. List binary files (`-` counts) last alphabetically, counting them as files with no line contribution. Keep the Total row last and verify against `--shortstat`.
 - Replace only the generated block through its closing `</details>`. Preserve the layout, issue references and unrelated edits. If the block is ambiguous or the diff cannot be verified, skip the figures and warn the user.
+
+For release PRs, keep the **Preparation PR only** label on that block. Independently refresh the content between the single pair of `gh-pr-release` markers on every push, including fixes. Apply only the **Release links and Net Cost** rules of `gh-pr-release`, without running its branch or publication steps.
+
+- Read `git show "$head_oid:CHANGELOG.md"` and update the version link to the new head and exact GitHub heading anchor or line range. Keep a first release free of comparison links and release totals.
+- Otherwise verify the previous release commit from the existing compare URL against the preceding version's tag. Use that same `previous_oid` and the new `head_oid` for `/compare/<previous_oid>...<head_oid>`, its abbreviated link label and Release Net Cost. Confirm ancestry and run the two diff commands above with `"$previous_oid" "$head_oid"` in place of `"$base_oid...$head_oid"`. Apply the same formatting with `View release changes by file` as the summary.
+- Preserve surrounding text and the markers. If the pair, version or baseline is ambiguous, skip the affected block and report stale links or figures. Never substitute the PR diff for the release.
 
 Only if the body changed, write the complete Markdown to a temporary UTF-8 file outside the repository. Pass its path as `body_file` and submit all changes in one edit.
 
