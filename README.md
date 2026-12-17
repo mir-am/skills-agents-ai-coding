@@ -62,7 +62,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | `changelog-bump-ver` | Infer the SemVer bump when possible, move populated categories into a dated release, restore the full `[Unreleased]` template and update direct Maven project versions to the next development `-SNAPSHOT`. | none |
 | `make-changelog` | Create an initial `CHANGELOG.md` in Keep a Changelog format. Link `Added` and `Misc` entries to identifiable merged PRs and report how many entries have links. | `git`, optional GitHub CLI (`gh`) for PR lookup |
 | `gh-pr-release` | Prepare a version bump and open or refresh a release PR. Link to the version in the changelog and compare commits since the previous release. Show separate Net Cost breakdowns for the release and the PR. | `git`, GitHub CLI (`gh`) |
-| `gh-release` | Create an annotated git tag and GitHub prerelease from the latest versioned `CHANGELOG.md` entry, omit empty categories from the notes and append a full changelog comparison link. | `git`, GitHub CLI (`gh`) |
+| `gh-release` | Create an annotated git tag and GitHub prerelease from the latest version in `CHANGELOG.md`. Highlight changes and upgrade steps that matter to users and library consumers, skip internal maintenance and link to the full comparison. | `git`, GitHub CLI (`gh`) |
 
 Use `$gh-pr-release minor --draft` to prepare a draft or `$gh-pr-release v1.4.0 --dry-run` to preview a specific version. The [release PR workflow](skills/gh-pr-release/SKILL.md) stops at review.
 

@@ -1,6 +1,6 @@
 ---
 name: gh-release
-description: Create an annotated git tag and GitHub prerelease from the latest versioned CHANGELOG entry
+description: Create an annotated git tag and GitHub prerelease highlighting changes that affect users of the project or library
 license: MIT
 metadata:
   audience: developers
@@ -11,9 +11,9 @@ metadata:
 ## What I do
 
 - Create an annotated git tag for the newest versioned release in `CHANGELOG.md`
-- Create a GitHub prerelease with notes copied from that same changelog entry
+- Create a GitHub prerelease highlighting what users can do, what changed for them and how to upgrade
 - Treat the first versioned section below `## [Unreleased]` as the release to publish
-- Omit empty categories from the prerelease notes while preserving all populated sections, including `### Misc`
+- Omit internal maintenance and empty categories from the notes while keeping the full changelog intact
 - Append a `## Full Changelog` section that compares the previous release to the new tag
 - Handle first-release repositories by comparing the default branch's first commit to the new release tag
 
@@ -22,7 +22,7 @@ metadata:
 Use this skill when:
 - You already ran `changelog-bump-ver` and now want to publish that version as a git tag and GitHub prerelease
 - The repository uses `CHANGELOG.md` with Keep a Changelog style version headings
-- You want prerelease notes to come directly from the latest versioned changelog section
+- You want concise notes for users based on the latest versioned changelog section
 
 Do not use this skill when:
 - `CHANGELOG.md` still only has unreleased notes and no new versioned section yet; run `changelog-bump-ver` first
@@ -177,32 +177,23 @@ Selection rule:
 
 If no such heading exists -> error: `Error: No versioned release entry found below ## [Unreleased]. Run changelog-bump-ver first.`
 
-### Step 3: Extract Release Version and Notes
+### Step 3: Select Changes That Matter to Users
 
-Read the selected release section from its heading line until the next `## ` heading or end of file.
+Use only the selected version in `CHANGELOG.md`. Start after its heading and stop at the next `## ` heading or end of file. Ignore heading-like lines inside fenced code. Filter only the generated notes and leave the changelog untouched.
 
-Rules:
-- Exclude the selected heading line from the notes body
-- Filter only the generated notes. Leave `CHANGELOG.md` untouched.
-- Omit each `###` category with no notes before the next level-three or level-two heading or end of file. This includes `Misc` and custom categories. Whitespace, HTML comments and link definitions alone do not count as notes. Ignore heading-like lines inside fenced code.
-- Preserve introductory text and populated sections in order, including their headings, PR links, prose, lists, tables and code. Do not invent missing categories.
+Write for people who install, run or administer the project and developers who use the library. Evaluate each change, including introductory prose and entries under `Misc` or custom headings. **Would this help someone decide whether to upgrade, use the product or adapt their code?**
 
-Example release body extracted from `CHANGELOG.md`:
+| Decision | Examples |
+| --- | --- |
+| Keep changes users can observe or act on | New features, public API or CLI changes, defaults, bug fixes, security advisories and fixes, meaningful performance or reliability improvements |
+| Always keep upgrade information | Breaking changes, deprecations, removals, supported versions and platforms, installation requirements, migration steps and workarounds |
+| Omit work with no documented user impact | Internal refactors, repository setup, CI/CD maintenance, test coverage, linting, formatting, contributor tooling and routine dependency bumps |
 
-```markdown
-### Added
-- Support release digests
+Judge the effect independently of the label. For example, omit a CI runner change used only for testing. Keep a new downloadable binary or a change to a workflow users install. If an entry mixes maintenance with a user-facing change, describe only the documented outcome and any required action. Never infer a speedup, security fix or new platform support from maintenance alone.
 
-### Fixed
-- Correct changelog parsing for empty sections
+Preserve clear wording, affected versions, identifiers, caveats, commands and relevant PR links. Keep related examples, nested lists, tables and code together. Preserve the original order and headings of retained content.
 
-### Misc
-- Refactor changelog parsing for prerelease note generation
-```
-
-Normalize the release version to a tag value:
-- `1.2.3` -> `v1.2.3`
-- `v1.2.3` -> `v1.2.3`
+Remove any `###` category left without notes. Whitespace, HTML comments and link definitions alone do not count. Keep link definitions needed by retained content. If no user-facing notes remain, publish only the `## Full Changelog` section from Step 6 and tell the requester that the selected version documented no user-facing changes.
 
 ### Step 4: Resolve Previous Release Context
 
@@ -249,8 +240,8 @@ vX.Y.Z
 
 The prerelease body must be:
 
-1. The extracted changelog body for the selected release
-2. A blank line
+1. The user-facing notes from Step 3, if any
+2. A blank line if notes precede the comparison
 3. `## Full Changelog`
 4. A compare line in one of these forms
 
@@ -275,22 +266,25 @@ Repository URL guidance:
 Body construction rules:
 - Do not repeat the release heading line from `CHANGELOG.md`
 - Do not add extra summary prose above the changelog notes
-- Use the filtered notes from Step 3 without rewriting retained content
+- Verify that the notes retain all documented upgrade actions and security fixes affecting users
 - Always include the `## Full Changelog` section at the end
 
 ### Step 7: Write the Prerelease Notes File
 
-Write the assembled prerelease body from Step 6 into a temporary file before creating the release:
+Write the assembled prerelease body from Step 6 into a temporary file. Replace the sample text and URL below with the actual notes and comparison for this version.
 
 ```bash
 notes_file="$(mktemp)"
 
 cat > "$notes_file" <<'EOF'
 ### Added
-- Example release note
+- Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
+
+### Fixed
+- CSV exports now preserve leading zeros in account IDs.
 
 ### Misc
-- Example internal refactor note
+- The Python client now requires Python 3.10 or later.
 
 ## Full Changelog
 https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
@@ -331,7 +325,7 @@ Rules:
 
 ### Step 10: Create the GitHub Prerelease
 
-Create a temporary notes file, then publish the prerelease:
+Publish the prerelease using the file prepared in Step 7.
 
 ```bash
 gh release create "vX.Y.Z" \
@@ -402,7 +396,7 @@ When scanning for the release to publish:
 
 ## Release Body Example
 
-Given an existing changelog with an empty `Changed` category under `v0.5.0`:
+The changelog for `v0.5.0` mixes changes for users with work on the build and test setup.
 
 ```markdown
 ## [Unreleased]
@@ -424,33 +418,36 @@ Given an existing changelog with an empty `Changed` category under `v0.5.0`:
 ## [v0.5.0] - 2026-03-20
 
 ### Added
-- Add `gh-release` skill for annotated tags and GitHub prereleases
+- Add Windows to the CI test matrix
+- Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
 
 ### Changed
+- Split the test suite into smaller jobs
 
 ### Fixed
-- Preserve changelog subsection order in generated release notes
+- Refactor the CSV writer. CSV exports now preserve leading zeros in account IDs.
 
 ### Misc
-- Refactor release note assembly for changelog subsection passthrough
+- Rename internal test helpers
+- The Python client now requires Python 3.10 or later.
 
 ## [v0.4.0] - 2026-03-10
 
 ### Added
-- Add changelog version bump workflow
+- Export account data to CSV
 ```
 
 Publish `v0.5.0` with notes body:
 
 ```markdown
 ### Added
-- Add `gh-release` skill for annotated tags and GitHub prereleases
+- Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
 
 ### Fixed
-- Preserve changelog subsection order in generated release notes
+- CSV exports now preserve leading zeros in account IDs.
 
 ### Misc
-- Refactor release note assembly for changelog subsection passthrough
+- The Python client now requires Python 3.10 or later.
 
 ## Full Changelog
 https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
@@ -474,7 +471,8 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 | Annotated tag was created locally but not pushed | Push and verify the tag on `origin` before creating the release |
 | First release with no older version heading | Compare first commit on default branch to new tag |
 | First release with a single commit | Compare that same first commit to the new tag |
-| Release section contains empty categories | Omit them from the notes. Preserve populated categories, including `### Misc`. |
+| Category contains only internal work | Omit the category after filtering. Apply the same rule to `Misc` and custom categories. |
+| No user-facing notes remain | Include only `## Full Changelog` and its comparison line. Report this to the requester. |
 | `gh release create` fails after tag creation | Report partial failure and note that the local tag now exists |
 
 ## Complete Workflow Example
@@ -506,39 +504,10 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
    git rev-parse -q --verify refs/tags/v0.4.0
    ```
 
-5. **Build notes body:**
-   ```markdown
-    ### Added
-    - Add `gh-release` skill for annotated tags and GitHub prereleases
+5. **Prepare the notes.** For the changelog in the Release Body Example, keep the Linux download, CSV fix and Python requirement. Write the resulting notes and comparison to `notes_file` as shown in Step 7.
 
-    ### Fixed
-    - Preserve changelog subsection order in generated release notes
-
-    ### Misc
-    - Refactor release note assembly for changelog subsection passthrough
-
-   ## Full Changelog
-   https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
-   ```
-
-6. **Write notes, push tag, and create prerelease:**
+6. **Push the tag and create the prerelease with the prepared notes.**
    ```bash
-    notes_file="$(mktemp)"
-
-    cat > "$notes_file" <<'EOF'
-    ### Added
-    - Add `gh-release` skill for annotated tags and GitHub prereleases
-
-    ### Fixed
-    - Preserve changelog subsection order in generated release notes
-
-    ### Misc
-    - Refactor release note assembly for changelog subsection passthrough
-
-    ## Full Changelog
-    https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
-    EOF
-
    git tag -a "v0.5.0" -m "Release v0.5.0"
    git push origin "v0.5.0"
 

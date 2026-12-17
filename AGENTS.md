@@ -146,7 +146,9 @@ The `mir-skills-install` and `mir-skills-update` skills provide these workflows 
 4. Validate YAML frontmatter, ensure the directory name matches the skill name, and check referenced resources. Exercise changed commands in an isolated workspace or with stubs as appropriate.
 5. Run `git diff --check` before committing.
 
-Keep all seven category headings under `[Unreleased]`, with `Misc` last. When preparing or refreshing a version, `changelog-bump-ver` and `gh-pr-release` omit empty categories from that version and preserve earlier releases. Both `gh-release` and `gh-pr-merge` omit empty categories from GitHub prerelease notes without editing the changelog.
+Keep all seven category headings under `[Unreleased]`, with `Misc` last. When preparing or refreshing a version, `changelog-bump-ver` and `gh-pr-release` omit empty categories from that version and preserve earlier releases.
+
+For GitHub prerelease notes, `gh-release` and `gh-pr-merge` select individual changes that affect users or library consumers. Keep security fixes, compatibility changes, upgrade steps and relevant PR links. Omit internal maintenance and any categories left empty. Preserve `CHANGELOG.md` and always include the Full Changelog comparison, even if it is the only section.
 
 ## Adding a New Agent
 
