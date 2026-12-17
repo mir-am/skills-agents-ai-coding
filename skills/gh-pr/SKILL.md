@@ -249,7 +249,7 @@ Choose the best matching subsection under `## [Unreleased]` based on the PR's hi
 - `### Removed` when functionality is no longer available to users
 - `### Fixed` for user-visible bug fixes
 - `### Security` for security-relevant fixes or improvements
-- `### Misc` only when the PR is notable but does not fit the standard Keep a Changelog sections
+- `### Misc` for other changes, including internal refactors, CI/CD and project setup. Record these even when they will be omitted from GitHub release notes.
 
 ### Update Rules
 

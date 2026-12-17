@@ -116,7 +116,8 @@ gh api --hostname "$host" -H 'Accept: application/vnd.github.raw+json' \
 - Apply Step 3 of `gh-release` to the selected version in the committed changelog, up to the next level-two heading. Leave the changelog untouched. The standalone skill's local branch and tag commands do not apply here.
 - Keep documented changes that affect users or library consumers, including security fixes, compatibility changes and upgrade instructions. Omit internal refactors, CI/CD and setup work with no user impact. For mixed entries keep the user-facing outcome, required actions and relevant PR links in order.
 - Remove empty `###` categories after filtering, including `Misc` and custom headings. Whitespace, HTML comments and link definitions alone do not count as notes.
-- End with `## Full Changelog` and the base repository's `/compare/<previous-tag>...<tag>` URL. Separate it from preceding notes with a blank line. If no user-facing notes remain, publish only this section and report that to the requester.
+- End with `## Full Changelog` as in Step 6 of `gh-release`. Include `See [CHANGELOG.md](<changelog_url>) for all changes in <tag>.` followed by a blank line and the existing `/compare/<previous-tag>...<tag>` URL. Always keep both links, including for a first release. If no user-facing notes remain, publish only this section and report that to the requester.
+- Build both links from the base repository URL. Use `/blob/<tag>/CHANGELOG.md#<anchor>` with the verified tag and the actual version heading at `merge_oid`, including its date and optional `v`. If the anchor is uncertain, use the original section lines at `/blob/<tag>/CHANGELOG.md?plain=1#L<start>-L<end>`.
 - Verify the preceding version's exact tag in the base repository. For a genuine first release use the root commit reachable from `merge_oid` and prefix the link with `First release: `. A missing expected tag is an error. Run only the matching query below.
 
 ```bash

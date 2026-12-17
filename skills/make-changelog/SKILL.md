@@ -11,13 +11,12 @@ metadata:
 ## What I do
 
 - Create initial CHANGELOG.md file using Keep a Changelog format
-- Extract up to 10 major features from README.md, commit history, and codebase structure
+- Document all verified changes from the project history, including internal maintenance
 - Place all extracted entries under [Unreleased] section (no version number yet)
-- Classify entries into Added or Misc based on whether they describe new capabilities or notable catch-all code changes
+- Classify initial entries into Added for new capabilities and Misc for other changes
 - Link each entry to its contributing merged GitHub PRs when the association is clear
 - Keep headings for empty sections and place Misc last
 - Note adherence to Semantic Versioning for future releases
-- Notify if additional important features exist beyond the top 10
 - Provide guidance on moving to versioned releases later
 
 ## When to use me
@@ -114,23 +113,9 @@ Set `history_ref` to the default branch from Step 2, preferring its remote-track
 git log --first-parent --format='%H%x09%s' "$history_ref" --
 ```
 
-Capture PR clues before filtering or rewriting subjects. Look for squash suffixes like `(#42)` and merge subjects like `Merge pull request #42 from …`. For generic merge subjects, inspect `git show -s --format=%B "$sha"` for the descriptive PR title. Keep the association even when you discard the generic wording.
+Capture PR clues before grouping changes or rewriting subjects. Look for squash suffixes like `(#42)` and merge subjects like `Merge pull request #42 from …`. For generic merge subjects, inspect `git show -s --format=%B "$sha"` for the descriptive PR title. Keep the association even when you discard the generic wording.
 
-Apply smart filtering to identify Added and Misc candidates:
-
-**Include commits with:**
-- `feat:`, `feature:`, `add:`, `added:`, `implement:`, `create:`
-- Keywords: "api", "database", "auth", "cli", "ui", "backend", "frontend", "dashboard", "integration"
-- `refactor:` only if mentions major component (e.g., "refactor: migrate to TypeScript")
-- Descriptive squash-merge or PR titles that indicate code or logic changes not already covered by standard sections
-
-**Exclude commits with:**
-- `docs:`, `doc:`, `documentation:`
-- `chore:`, `build:`, `ci:`, `style:`, `format:`
-- `test:` (unless adding testing framework: "add jest", "add cypress", etc.)
-- Version-related: "bump", "release", "version"
-- Dependencies: "update deps", "upgrade", "npm update", "yarn upgrade"
-- Trivial changes: "fix typo", "update readme", "add comment", "format code"
+Account for every distinct change, regardless of commit prefix or audience. Include fixes, small refactors, project setup, CI/CD, tests, documentation, formatting and dependency updates. Inspect the diff when a subject is unclear. The user-facing filter in `gh-release` applies only to GitHub notes.
 
 **3c. Scan project structure:**
 ```bash
@@ -145,34 +130,26 @@ Look for directories indicating major features:
 - `docker/`, `k8s/` → Container deployment
 - `db/`, `migrations/` → Database integration
 - `auth/` → Authentication system
-- `docs/` → Documentation (only mention if substantial)
+- `docs/` → Documentation
 
-### Step 4: Extract, Classify, and Rank Entries
-
-**Priority ranking (highest to lowest):**
-1. Explicit features from README.md sections
-2. Commit messages with `feat:` prefix
-3. Commit messages with feature-indicating keywords
-4. Major directory structure inferences
+### Step 4: Group and Classify Entries
 
 **Deduplication logic:**
 - Merge similar features from different sources
   - Example: "Add REST API" (commit) + "API endpoints" (README) → "RESTful API with endpoints"
 - Group related commits
   - Example: "Add JWT auth", "Add login endpoint", "Add user sessions" → "Authentication system with JWT"
-- Carry forward all supporting commit SHAs and PR clues when grouping entries, including matches to README features. Rank entries independently of PR availability.
+- Carry forward all supporting commit SHAs and PR clues when grouping entries, including matches to README features. Keep changes even when they have no PR.
 
 **Section classification rules:**
 - `### Added` → new features, new subsystems, first-time integrations, or newly introduced user-facing capabilities
-- `### Misc` → notable merged PRs or source-code / program-logic changes that affect behavior, architecture, or maintainability but do not cleanly fit `Added`, `Changed`, `Fixed`, `Removed`, `Deprecated`, or `Security`
-- Do not place docs-only, formatting-only, CI-only, or dependency-only work into `Misc`
-- When unsure between `Added` and `Misc`, prefer `Added` only for clearly new capabilities; otherwise use `Misc`
+- `### Misc` → all other changes in this initial changelog, including internal work
 
 **Entry formatting:**
 - Convert to past tense if needed
 - Start with capital letter
 - Keep the description concise (50–80 characters, excluding PR links)
-- Focus on user-facing or architectural significance
+- Describe what changed without assuming a benefit to users
 - Examples:
   - `Initial project scaffolding and CLI interface`
   - `RESTful API with JWT authentication`
@@ -185,14 +162,7 @@ Look for directories indicating major features:
   - `API documentation with OpenAPI/Swagger`
   - `Role-based access control (RBAC)`
 
-**Feature selection:**
-- Select top 10 most significant features based on ranking
-- If fewer than 10 candidates found, include all
-- If more than 10 candidates found:
-  - Keep top 10 in CHANGELOG
-  - Note 2-3 examples of additional features for user review
-
-Balance the selected entries across `### Added` and `### Misc` based on classification. `### Misc` may remain empty if no suitable catch-all code changes are found.
+Check the grouped entries against the history. Include every distinct verified change without an entry limit. Report any gaps in the available history.
 
 ### Link contributing pull requests
 
@@ -216,7 +186,7 @@ gh api --hostname "$host" --paginate "repos/$repo/commits/$sha/pulls" \
 ```markdown
 # Changelog
 
-All notable changes to this project will be documented in this file.
+This file documents all changes to the project.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -242,11 +212,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ```
 
 **Rules:**
-- All features go under `## [Unreleased]` section
+- All changes go under `## [Unreleased]` section
 - No version number or date yet
 - Keep all section headings even when empty
 - Place each extracted entry in either `### Added` or `### Misc` with `- ` bullet format
-- Use `### Misc` only for notable code or logic changes and merged PRs that do not fit the standard Keep a Changelog sections
 
 ### Step 6: Write CHANGELOG.md
 
@@ -264,7 +233,6 @@ For every outcome, report how many written entries have at least one PR link and
 ✓ Created CHANGELOG.md with [N] entries under [Unreleased]
   - [L] entries linked to merged PRs, [U] unlinked
   - File location: CHANGELOG.md
-  - Included `### Misc` for notable code changes that do not fit standard Keep a Changelog sections
   - Future versions will follow Semantic Versioning
 
 Next steps:
@@ -273,22 +241,7 @@ Next steps:
   - When ready to release, move [Unreleased] items to a versioned section (e.g., [0.1.0])
 ```
 
-**With overflow notification (>10 features found):**
-```
-✓ Created CHANGELOG.md with 10 entries under [Unreleased]
-  - [L] entries linked to merged PRs, [U] unlinked
-  - Note: Found [X] additional potential entries. Consider reviewing commits for:
-    • [Feature example 1]
-    • [Feature example 2]
-    • [Feature example 3]
-
-Next steps:
-  - Review CHANGELOG.md and add any missing important features
-  - Commit: git add CHANGELOG.md && git commit -m "docs: add initial changelog"
-  - When ready to release, move [Unreleased] items to a versioned section (e.g., [0.1.0])
-```
-
-**Low feature count (0-2 features):**
+**Few entries (0–2 changes)**
 ```
 ✓ Created CHANGELOG.md with [N] entr(y/ies) under [Unreleased]
   - [L] entries linked to merged PRs, [U] unlinked
@@ -329,9 +282,7 @@ Extract bullet points or numbered lists from these sections. Each item becomes a
 
 **Refinement rules:**
 - Group commits by topic (e.g., all auth-related commits → single "Authentication system" feature)
-- Ignore micro-commits (e.g., "fix lint error", "remove console.log")
-- Prioritize commits near repository start (foundational features)
-- Treat descriptive squash-merge titles as valid candidates for `### Misc` when they represent notable source changes without a cleaner standard section
+- Group small follow-up commits with the change they support. Keep distinct maintenance changes visible.
 
 ### Directory Structure Inference
 
@@ -344,8 +295,8 @@ Map directories to feature descriptions:
 - `k8s/`, `kubernetes/` → "Kubernetes deployment"
 - `db/`, `database/`, `migrations/` → "Database layer with migrations"
 - `auth/`, `authentication/` → "Authentication system"
-- `docs/`, `documentation/` → "Project documentation" (only if substantial)
-- `tests/`, `__tests__/` → "Test suite" (only if comprehensive)
+- `docs/`, `documentation/` → "Project documentation"
+- `tests/`, `__tests__/` → "Test suite"
 
 ## Edge Cases
 
@@ -357,10 +308,9 @@ Map directories to feature descriptions:
 | README.md not found | Proceed with commits + directory structure analysis only |
 | No commits on main/master | Use directory structure + notify: "No commit history found. Created minimal CHANGELOG.md based on project structure. Please edit manually to add entries." |
 | Empty repository (no files) | Notify: "Empty repository detected. Created template CHANGELOG.md with no features. Please edit manually." |
-| 0 entries extracted | Create CHANGELOG with empty Added and Misc sections + notify: "No notable code changes detected. Please manually edit CHANGELOG.md to add your project's entries." |
+| 0 entries extracted | Create the template and report that no changes could be verified. |
 | 1-2 entries extracted | Include all + notify: "Limited entries detected. You may want to manually edit CHANGELOG.md to add more details." |
-| Exactly 10 entries | Include all, no overflow notification |
-| More than 10 entries | Include top 10 + notify with 2-3 examples of additional entries |
+| More than 10 entries | Include all distinct changes and preserve each verified PR link. |
 
 ## Complete Workflow Example
 
@@ -391,10 +341,9 @@ Map directories to feature descriptions:
      - Docker deployment
      - CI/CD with GitHub Actions
 
-4. **Commit analysis (150 first-parent commits):**
-    - Filter to 42 feature-related commits
-    - Grouped into topics:
-      - Authentication (8 commits) → "Authentication system with JWT and OAuth"
+4. **Group the 150 first-parent commits by topic.** These groups illustrate how related commits fit together.
+
+     - Authentication (8 commits) → "Authentication system with JWT and OAuth"
      - API (15 commits) → "RESTful API with OpenAPI documentation"
      - Database (6 commits) → "PostgreSQL database with Prisma ORM"
      - Frontend (10 commits) → "React-based web interface with Material-UI"
@@ -413,9 +362,8 @@ Map directories to feature descriptions:
    db/       → Database migrations
    ```
 
-6. **Entry ranking and selection:**
-    - Deduplicated and merged sources
-    - Top 10 selected:
+6. **Combine sources and verify coverage.** The project has 12 distinct changes.
+
       1. Authentication system with JWT and OAuth
       2. RESTful API with OpenAPI documentation
       3. PostgreSQL database with Prisma ORM
@@ -426,21 +374,15 @@ Map directories to feature descriptions:
       8. Comprehensive test suite with Jest and Cypress
       9. Application monitoring with Prometheus
       10. Major internal permissions refactor (Misc)
+      11. Email notification system
+      12. API rate limiting
 
-7. **Overflow detection:**
-   - Found 2 additional features:
-     - Email notification system
-     - API rate limiting
+7. **Resolve PR links and write CHANGELOG.md** with all entries split between `### Added` and `### Misc`. In this example nine entries have a verified PR and three have no reliable match.
 
-8. **Resolve PR links and write CHANGELOG.md** with selected entries split between `### Added` and `### Misc`. In this example seven entries have a verified PR and three have no reliable match.
-
-9. **User notification:**
+8. **User notification:**
    ```
-   ✓ Created CHANGELOG.md with 10 features under [Unreleased]
-     - 7 entries linked to merged PRs, 3 unlinked
-     - Note: Found 2 additional potential features. Consider reviewing commits for:
-       • Email notification system
-       • API rate limiting
+   ✓ Created CHANGELOG.md with 12 entries under [Unreleased]
+     - 9 entries linked to merged PRs, 3 unlinked
 
    Next steps:
      - Review CHANGELOG.md and add any missing important features

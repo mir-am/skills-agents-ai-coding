@@ -14,7 +14,7 @@ metadata:
 - Create a GitHub prerelease highlighting what users can do, what changed for them and how to upgrade
 - Treat the first versioned section below `## [Unreleased]` as the release to publish
 - Omit internal maintenance and empty categories from the notes while keeping the full changelog intact
-- Append a `## Full Changelog` section that compares the previous release to the new tag
+- Link to the complete changelog for this version and the GitHub comparison under `## Full Changelog`
 - Handle first-release repositories by comparing the default branch's first commit to the new release tag
 
 ## When to use me
@@ -179,7 +179,7 @@ If no such heading exists -> error: `Error: No versioned release entry found bel
 
 ### Step 3: Select Changes That Matter to Users
 
-Use only the selected version in `CHANGELOG.md`. Start after its heading and stop at the next `## ` heading or end of file. Ignore heading-like lines inside fenced code. Filter only the generated notes and leave the changelog untouched.
+`CHANGELOG.md` records all changes, including internal maintenance. Apply the following filter only to GitHub notes and leave the changelog untouched. Read only the selected version, from just after its heading to the next `## ` heading or end of file. Ignore heading-like lines inside fenced code.
 
 Write for people who install, run or administer the project and developers who use the library. Evaluate each change, including introductory prose and entries under `Misc` or custom headings. **Would this help someone decide whether to upgrade, use the product or adapt their code?**
 
@@ -241,37 +241,41 @@ vX.Y.Z
 The prerelease body must be:
 
 1. The user-facing notes from Step 3, if any
-2. A blank line if notes precede the comparison
+2. A blank line if there are user-facing notes
 3. `## Full Changelog`
-4. A compare line in one of these forms
+4. One sentence linking to this version in `CHANGELOG.md`, then a blank line and the existing comparison URL
 
-Non-first release:
+Use the canonical repository URL from `gh repo view --json url --jq '.url'` for both links. Link to `/blob/<tag>/CHANGELOG.md#<anchor>` at the release tag. Derive the GitHub anchor from the actual heading, including its date and any `v` prefix. If the anchor is ambiguous, use `/blob/<tag>/CHANGELOG.md?plain=1#L<start>-L<end>` for the exact section in the original file. Never link to a moving branch.
+
+For `## [v0.5.0] - 2026-03-20` with a previous release
 
 ```markdown
 ## Full Changelog
+
+See [CHANGELOG.md](https://github.com/OWNER/REPO/blob/v0.5.0/CHANGELOG.md#v050---2026-03-20) for all changes in v0.5.0.
+
 https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 ```
 
-First release:
+For a first release with heading `## [0.1.0]` and tag `v0.1.0`
 
 ```markdown
 ## Full Changelog
+
+See [CHANGELOG.md](https://github.com/OWNER/REPO/blob/v0.1.0/CHANGELOG.md#010) for all changes in v0.1.0.
+
 First release: https://github.com/OWNER/REPO/compare/<first-commit-sha>...v0.1.0
 ```
-
-Repository URL guidance:
-- Use `gh repo view --json url --jq '.url'` to get the canonical GitHub repository URL
-- Build the compare link from that URL
 
 Body construction rules:
 - Do not repeat the release heading line from `CHANGELOG.md`
 - Do not add extra summary prose above the changelog notes
 - Verify that the notes retain all documented upgrade actions and security fixes affecting users
-- Always include the `## Full Changelog` section at the end
+- Always end with one `## Full Changelog` section containing both links, even for an internal-only release
 
 ### Step 7: Write the Prerelease Notes File
 
-Write the assembled prerelease body from Step 6 into a temporary file. Replace the sample text and URL below with the actual notes and comparison for this version.
+Write the assembled prerelease body from Step 6 into a temporary file. Replace the sample text and both URLs with the actual notes and links for this version.
 
 ```bash
 notes_file="$(mktemp)"
@@ -287,6 +291,9 @@ cat > "$notes_file" <<'EOF'
 - The Python client now requires Python 3.10 or later.
 
 ## Full Changelog
+
+See [CHANGELOG.md](https://github.com/OWNER/REPO/blob/v0.5.0/CHANGELOG.md#v050---2026-03-20) for all changes in v0.5.0.
+
 https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 EOF
 ```
@@ -450,6 +457,9 @@ Publish `v0.5.0` with notes body:
 - The Python client now requires Python 3.10 or later.
 
 ## Full Changelog
+
+See [CHANGELOG.md](https://github.com/OWNER/REPO/blob/v0.5.0/CHANGELOG.md#v050---2026-03-20) for all changes in v0.5.0.
+
 https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 ```
 
@@ -472,7 +482,7 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
 | First release with no older version heading | Compare first commit on default branch to new tag |
 | First release with a single commit | Compare that same first commit to the new tag |
 | Category contains only internal work | Omit the category after filtering. Apply the same rule to `Misc` and custom categories. |
-| No user-facing notes remain | Include only `## Full Changelog` and its comparison line. Report this to the requester. |
+| No user-facing notes remain | Include only `## Full Changelog` with the linked sentence and comparison. Report this to the requester. |
 | `gh release create` fails after tag creation | Report partial failure and note that the local tag now exists |
 
 ## Complete Workflow Example
@@ -504,7 +514,7 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
    git rev-parse -q --verify refs/tags/v0.4.0
    ```
 
-5. **Prepare the notes.** For the changelog in the Release Body Example, keep the Linux download, CSV fix and Python requirement. Write the resulting notes and comparison to `notes_file` as shown in Step 7.
+5. **Prepare the notes.** For the changelog in the Release Body Example, keep the Linux download, CSV fix and Python requirement. Write the resulting notes and both links to `notes_file` as shown in Step 7.
 
 6. **Push the tag and create the prerelease with the prepared notes.**
    ```bash
