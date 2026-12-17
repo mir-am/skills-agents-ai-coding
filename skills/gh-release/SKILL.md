@@ -187,7 +187,9 @@ Write for people who install, run or administer the project and developers who u
 | --- | --- |
 | Keep changes users can observe or act on | New features, public API or CLI changes, defaults, bug fixes, security advisories and fixes, meaningful performance or reliability improvements |
 | Always keep upgrade information | Breaking changes, deprecations, removals, supported versions and platforms, installation requirements, migration steps and workarounds |
-| Omit work with no documented user impact | Internal refactors, repository setup, CI/CD maintenance, test coverage, linting, formatting, contributor tooling and routine dependency bumps |
+| Omit work that affects only maintainers | Internal refactors, repository setup, CI/CD maintenance, test coverage, linting, formatting, contributor tooling and routine dependency updates |
+
+**Major dependency upgrades.** Highlight upgrades that could change how the project runs, what users need to install or how the library works with existing applications. Include build tool upgrades when developers may need to update their own setup. Name the dependency and give the previous and new versions when known. Explain who may be affected and what to check or change. A major version bump alone does not establish a breaking change.
 
 Judge the effect independently of the label. For example, omit a CI runner change used only for testing. Keep a new downloadable binary or a change to a workflow users install. If an entry mixes maintenance with a user-facing change, describe only the documented outcome and any required action. Never infer a speedup, security fix or new platform support from maintenance alone.
 
@@ -283,6 +285,9 @@ notes_file="$(mktemp)"
 cat > "$notes_file" <<'EOF'
 ### Added
 - Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
+
+### Changed
+- PDF exports now use ReportKit 3.x, up from 2.x. If you use custom templates, preview a report to check for changes in line wrapping.
 
 ### Fixed
 - CSV exports now preserve leading zeros in account IDs.
@@ -429,6 +434,10 @@ The changelog for `v0.5.0` mixes changes for users with work on the build and te
 - Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
 
 ### Changed
+- Upgrade ReportKit from 2.x to 3.x. Line wrapping may change in custom PDF templates.
+- Upgrade the test runner from 4.x to 5.x
+
+### Testing
 - Split the test suite into smaller jobs
 
 ### Fixed
@@ -449,6 +458,9 @@ Publish `v0.5.0` with notes body:
 ```markdown
 ### Added
 - Download a prebuilt Linux ARM64 binary ([#42](https://github.com/OWNER/REPO/pull/42))
+
+### Changed
+- PDF exports now use ReportKit 3.x, up from 2.x. If you use custom templates, preview a report to check for changes in line wrapping.
 
 ### Fixed
 - CSV exports now preserve leading zeros in account IDs.
@@ -514,7 +526,7 @@ https://github.com/OWNER/REPO/compare/v0.4.0...v0.5.0
    git rev-parse -q --verify refs/tags/v0.4.0
    ```
 
-5. **Prepare the notes.** For the changelog in the Release Body Example, keep the Linux download, CSV fix and Python requirement. Write the resulting notes and both links to `notes_file` as shown in Step 7.
+5. **Prepare the notes.** Keep the Linux download, ReportKit upgrade, CSV fix and Python requirement. Leave the test runner upgrade in the changelog. Write the resulting notes and both links to `notes_file` as shown in Step 7.
 
 6. **Push the tag and create the prerelease with the prepared notes.**
    ```bash

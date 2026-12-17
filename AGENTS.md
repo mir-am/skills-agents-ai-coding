@@ -148,7 +148,7 @@ The `mir-skills-install` and `mir-skills-update` skills provide these workflows 
 
 Keep all seven category headings under `[Unreleased]`, with `Misc` last. When preparing or refreshing a version, `changelog-bump-ver` and `gh-pr-release` omit empty categories from that version and preserve earlier releases.
 
-Record all distinct changes in `CHANGELOG.md`, including internal maintenance, without an entry limit. Only GitHub prerelease notes use the audience filter. Both `gh-release` and `gh-pr-merge` keep changes that affect users or library consumers, including security fixes, compatibility changes, upgrade steps and relevant PR links. Omit empty categories. Always end with a Full Changelog section linking to that version in the tagged file and the GitHub comparison, even when there are no highlights.
+Record all distinct changes in `CHANGELOG.md`, including internal maintenance, without an entry limit. Only GitHub prerelease notes use the audience filter. Both `gh-release` and `gh-pr-merge` keep changes that affect users or library consumers, including security fixes, compatibility changes, upgrade steps and relevant PR links. Highlight major dependency upgrades that could affect users or developers and explain what they may need to check. Omit empty categories. Always end with a Full Changelog section linking to that version in the tagged file and the GitHub comparison, even when there are no highlights.
 
 ## Adding a New Agent
 
