@@ -80,6 +80,7 @@ git switch --no-track -c "$branch" "$base_oid"
 
 1. Use `changelog-bump-ver` with the resolved bump when it yields the exact target and matches project conventions. Otherwise apply the compatible steps directly.
    - Require one `## [Unreleased]` section. Move its notes under the dated version and restore the full empty template above it, including `Misc` last. Preserve older releases and update comparison references according to project practice.
+   - Check the proposed version against the merged changes from Step 1. Add any verified missing changes, including internal maintenance, without duplicating existing entries or PR links. Apply the user-facing filter only when publishing GitHub notes.
    - On creation and refresh, omit empty `###` categories only from the proposed version, including `Misc` and custom categories. Whitespace, HTML comments and link definitions alone do not count as notes. Preserve metadata, introductory text, populated sections, formatting and PR links. Prose and code count as content even without bullets.
    - On reruns, clean up the existing proposed entry in place without repeating the version bump.
 2. Update only project-owned versions and required lockfiles using the project's non-publishing workflow. Respect Maven projects that advance direct project versions to the next development `-SNAPSHOT`. Do not assume a snapshot policy or rewrite unrelated dependencies. Never run a version command that implicitly commits, tags, pushes or publishes.
