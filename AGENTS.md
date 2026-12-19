@@ -17,7 +17,6 @@ opencode-skills/
       SKILL.md
     gh-copilot-review-resolve/
       SKILL.md
-    gh-cr-submit/
     gh-issue/
     gh-issue-fix/
     gh-pr/
