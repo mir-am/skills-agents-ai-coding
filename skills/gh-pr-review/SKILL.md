@@ -11,6 +11,7 @@ metadata:
 ## What I do
 
 - Review the PR diff and relevant code for bugs, security, performance and maintainability.
+- Rate confidence in the review and each finding as Low, Mid or High.
 - Post one AI-generated Markdown comment in the PR conversation.
 - Return the comment URL and author login. Keep the review in memory and leave no local files.
 
@@ -58,6 +59,20 @@ Check correctness, error paths, concurrency, performance, security, readability 
 | **[suggestion]** | An optional improvement to clarity, design or tests. |
 | **[question]** | A specific ambiguity that needs clarification from the author. |
 
+## Assess confidence
+
+As the reviewing AI agent, choose **Low**, **Mid** or **High** from the evidence you examined. Apply the same rules to posted comments and private previews.
+
+| Confidence | Overall review | Individual finding |
+| --- | --- | --- |
+| Low | A key part of the change or its context was unavailable. | A concrete concern depends on an unverified assumption. Ask a focused question and explain what would confirm it. |
+| Mid | You reviewed the main paths but a relevant edge case or integration remains uncertain. | The code supports the concern, but a specific condition still needs confirmation. Name it. |
+| High | You checked the relevant changes, callers and edge cases with no material gaps. | You can trace the behavior directly from the code or point to a test result that demonstrates it. |
+
+Put **Overall confidence** and a one-sentence reason just below the summary. Base it on review coverage and remaining uncertainty, even when there are no findings. Never average the finding ratings or treat a clean diff as proof of correctness.
+
+Label each finding with its severity and **Confidence**. Severity describes impact. Confidence describes how well the evidence supports the claim. Explain the rating through the evidence or missing context in the finding itself. Omit unsupported speculation.
+
 ## Compose the comment
 
 Prepare one Markdown body in memory as `review_body`. Start with an AI disclosure and identify the reviewed commit. Summarize the change and group actionable findings by file, highest severity first. Give a line reference, impact and suggested fix for each finding. Include cross-file observations only when useful. Omit secrets, private context, unnecessary mentions and raw logs.
@@ -71,16 +86,28 @@ Express the verdict as advice in the comment. Recommend fixing blocking issues b
 
 Reviewed `a1b2c3d`. This change adds CSV export to the analytics page.
 
+**Overall confidence — Mid.** I traced row formatting but couldn't verify how the download handler sets the file encoding.
+
 ### Findings
 
-- **[warning]** `src/exporters/csv.ts:31` writes values containing commas as multiple columns. Quote fields containing commas, line breaks or quotes and double embedded quotes. Add a test with a name like `Doe, Jane`.
+- **[warning] · Confidence — High.** `src/exporters/csv.ts:31` joins raw values with commas, so `Doe, Jane` becomes two columns. Quote fields containing commas, line breaks or quotes and double embedded quotes. Add a test for a name containing a comma.
 
 ### Recommendation
 
 Fix the CSV escaping before merging to prevent column shifts.
 ```
 
-For a clean diff, replace the findings and recommendation with “I found no actionable issues in the reviewed changes.” Include any coverage limits even when the diff looks clean.
+### Example with limited coverage and no findings
+
+```markdown
+## AI-generated PR review
+
+Reviewed `e4f5a6b`. This change updates the CSV download handler and row formatter.
+
+**Overall confidence — Low.** I reviewed the handler, but the diff omitted the row formatter where escaping happens.
+
+I found no actionable issues in the changes I could review.
+```
 
 ## Publish and verify
 
