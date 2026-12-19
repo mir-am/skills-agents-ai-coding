@@ -50,7 +50,6 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 | Skill | What it does | Requirements |
 | --- | --- | --- |
 | `gh-pr-review` | Review a GitHub pull request using `gh`, fetch PR metadata and diffs, and generate structured feedback focused on quality, bugs, performance, and security. | `git`, GitHub CLI (`gh`) |
-| `gh-cr-submit` | Submit AI-generated code review from `.opencode/review/` to GitHub PR, validate branch matching, handle forks, and add an AI-generated warning header before submission. | `git`, GitHub CLI (`gh`) |
 | `gh-copilot-review` | Request a GitHub Copilot review for a PR via `gh` CLI. | GitHub CLI (`gh`) |
 | `gh-copilot-review-read` | Read GitHub Copilot PR review comments, pair them with suggestions when present, and write a markdown digest to `.opencode/review/`. | GitHub CLI (`gh`) |
 | `gh-copilot-review-resolve` | Resolve selected GitHub Copilot PR review threads with cautious defaults, posting `addressed` or `ignored` replies via `gh` GraphQL before resolving each thread. | GitHub CLI (`gh`) |
