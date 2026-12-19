@@ -106,7 +106,7 @@ Each agent is a **single `.md` file** in the `agents/` directory. The filename (
 - Skills that write project artifacts should use `.opencode/...` paths
 - Agents target the OpenCode agent runtime and its tool set (Bash, Read, Write, Edit, Glob, Grep, etc.)
 - Some GitHub-focused skills may combine official API flows with clearly labeled best-effort prompt/comment flows when GitHub features are partially exposed through `gh`
-- `gh-pr-review` posts one AI review comment and returns its URL. The reviewing agent rates overall confidence and each finding as Low, Mid or High, separately from severity. Use the signed-in GitHub account in coding assistants and a bot token in GitHub Actions. Never fall back to personal credentials in Actions, submit a formal review or save a local review file.
+- `gh-pr-review` uses a fresh subagent in coding harnesses. Keep the parent conversation out of the review. The subagent rates overall confidence and each finding as Low, Mid or High, separately from severity. Only the parent posts the comment and returns its URL. Use the signed-in account locally and a bot in GitHub Actions. Never fall back to personal credentials in Actions, submit a formal review or save a local review file.
 - Never commit directly on `main` or `master`; create or switch to a feature branch first
 - Never push directly to `main` or `master`; changes must land through a pull request
 - `gh-pr` reads applicable `AGENTS.md` verification instructions first and fills gaps using project conventions and the PR diff. It shows a Verification table above Net Cost. `git-push` reruns affected checks and refreshes both generated sections after the final push, including fixes that leave PR prose unchanged.
