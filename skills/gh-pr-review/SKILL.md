@@ -58,9 +58,11 @@ gh pr view "$pr_url" --json files --jq '.files[] | "\(.path) +\(.additions)/-\(.
 gh pr diff "$pr_url" --color never
 ```
 
-Stop on a failed fetch. Compare coverage with the file list. Skip generated and binary files and disclose skipped files, partial diffs and large-review limitations in the comment. Look up only the definitions, callers or tests needed to check a finding. Use the reviewed revision for context. Do not check out branches, edit files, install dependencies, build or run tests.
+Stop on a failed fetch. Compare coverage with the file list. Skip generated and binary files and disclose skipped files, partial diffs and large-review limitations in the comment. Do not check out branches, edit files, install dependencies, build or run tests.
 
 ## Review the changes
+
+Assess the PR diff first to understand what changed. Then inspect relevant definitions, callers or tests at the reviewed revision only when needed to clarify behavior or verify a finding.
 
 Check correctness, error paths, concurrency, performance, security, readability and test coverage. Focus on issues introduced by the diff. Explain how each issue can arise and prioritize concrete impact over style. Skip praise and per-file summaries for files without findings.
 
