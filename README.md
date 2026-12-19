@@ -49,7 +49,7 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 
 | Skill | What it does | Requirements |
 | --- | --- | --- |
-| [`gh-pr-review`](skills/gh-pr-review/SKILL.md) | Review a GitHub pull request using `gh`, fetch PR metadata and diffs, and generate structured feedback focused on quality, bugs, performance, and security. | `git`, GitHub CLI (`gh`) |
+| [`gh-pr-review`](skills/gh-pr-review/SKILL.md) | In Codex or Claude Code, a fresh subagent reviews the PR without the parent conversation. Post one comment with suggested fixes and Low, Mid or High confidence ratings for the review and each finding. | Authenticated GitHub CLI (`gh`) with permission to comment. In Actions, grant `pull-requests: write` to the job token. |
 | [`gh-copilot-review`](skills/gh-copilot-review/SKILL.md) | Request a GitHub Copilot review for a PR via `gh` CLI. | GitHub CLI (`gh`) |
 | [`gh-copilot-review-read`](skills/gh-copilot-review-read/SKILL.md) | Read GitHub Copilot PR review comments, pair them with suggestions when present, and write a markdown digest to `.opencode/review/`. | GitHub CLI (`gh`) |
 | [`gh-copilot-review-resolve`](skills/gh-copilot-review-resolve/SKILL.md) | Resolve selected GitHub Copilot PR review threads with cautious defaults, posting `addressed` or `ignored` replies via `gh` GraphQL before resolving each thread. | GitHub CLI (`gh`) |
