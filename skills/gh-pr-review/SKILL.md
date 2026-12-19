@@ -91,12 +91,15 @@ Label each finding with its severity and **Confidence**. Severity describes impa
 
 Prepare one Markdown body in memory as `review_body`. Start with an AI disclosure and identify the reviewed commit. Summarize the change and group actionable findings by file, highest severity first. Give a line reference, impact and suggested fix for each finding. Include cross-file observations only when useful. Omit secrets, private context, unnecessary mentions and raw logs.
 
+Use the heading `## AI-generated PR review` followed by `<!-- gh-pr-review:FULL_HEAD_SHA -->` with the full reviewed commit ID. Label each finding **F1**, **F2**, etc. in display order across all files. Keep IDs stable within that comment, even if reordered. New reviews start at F1. `gh-pr-review-resolve` pairs each ID with the review comment URL. Omit finding IDs when there are no findings.
+
 Express the verdict as advice in the comment. Recommend fixing blocking issues before merge, flag non-blocking concerns separately and state when there are no actionable findings in the reviewed changes. Never approve, request changes, submit a formal review or post inline replies.
 
 ### Example comment
 
 ```markdown
 ## AI-generated PR review
+<!-- gh-pr-review:a1b2c3d4e5f6789012345678901234567890abcd -->
 
 Reviewed `a1b2c3d`. This change adds CSV export to the analytics page.
 
@@ -104,7 +107,7 @@ Reviewed `a1b2c3d`. This change adds CSV export to the analytics page.
 
 ### Findings
 
-- **[warning] · Confidence — High.** `src/exporters/csv.ts:31` joins raw values with commas, so `Doe, Jane` becomes two columns. Quote fields containing commas, line breaks or quotes and double embedded quotes. Add a test for a name containing a comma.
+- **F1** **[warning] · Confidence — High.** `src/exporters/csv.ts:31` joins raw values with commas, so `Doe, Jane` becomes two columns. Quote fields containing commas, line breaks or quotes and double embedded quotes. Add a test for a name containing a comma.
 
 ### Recommendation
 
@@ -115,6 +118,7 @@ Fix the CSV escaping before merging to prevent column shifts.
 
 ```markdown
 ## AI-generated PR review
+<!-- gh-pr-review:e4f5a6b789012345678901234567890123456789 -->
 
 Reviewed `e4f5a6b`. This change updates the CSV download handler and row formatter.
 
