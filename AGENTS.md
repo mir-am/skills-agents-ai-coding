@@ -108,7 +108,8 @@ Each agent is a **single `.md` file** in the `agents/` directory. The filename (
 - Agents target the OpenCode agent runtime and its tool set (Bash, Read, Write, Edit, Glob, Grep, etc.)
 - Some GitHub-focused skills may combine official API flows with clearly labeled best-effort prompt/comment flows when GitHub features are partially exposed through `gh`
 - `gh-pr-review` uses a fresh subagent in coding harnesses. Keep the parent conversation out of the review. The subagent rates overall confidence and each finding as Low, Mid or High, separately from severity. Only the parent posts the comment and returns its URL. Use the signed-in account locally and a bot in GitHub Actions. Never fall back to personal credentials in Actions, submit a formal review or save a local review file.
-- `gh-pr-review` assigns finding IDs such as F1 within each review. `gh-pr-review-resolve` tracks findings by comment URL and ID, commits each fix separately, pushes once and maintains one resolution comment per review with verification, line counts and permanent links. Never merge.
+- `gh-pr-review` summarizes counts by type and bug severity. List bugs in Critical, High, Medium, Low order, then suggestions and questions. Only bugs have severity. Only Critical and High bugs block the merge recommendation. Assign IDs such as F1 in display order.
+- `gh-pr-review-resolve` tracks findings by comment URL and ID. Preserve the type, bug severity and confidence. Fix or dismiss bugs, accept or decline suggestions and answer questions. Keep uncertain items open. Commit each change separately, push once when needed and maintain one resolution comment per review with verification, line counts and permanent links. Never merge.
 - Never commit directly on `main` or `master`; create or switch to a feature branch first
 - Never push directly to `main` or `master`; changes must land through a pull request
 - `gh-pr` reads applicable `AGENTS.md` verification instructions first and fills gaps using project conventions and the PR diff. It shows a Verification table above Net Cost. `git-push` reruns affected checks and refreshes both generated sections after the final push, including fixes that leave PR prose unchanged.
@@ -150,7 +151,7 @@ The `mir-skills-install` and `mir-skills-update` skills provide these workflows 
 
 Keep all seven category headings under `[Unreleased]`, with `Misc` last. When preparing or refreshing a version, `changelog-bump-ver` and `gh-pr-release` omit empty categories from that version and preserve earlier releases.
 
-Record all distinct changes in `CHANGELOG.md`, including internal maintenance, without an entry limit. Only GitHub prerelease notes use the audience filter. Both `gh-release` and `gh-pr-merge` keep changes that affect users or library consumers, including security fixes, compatibility changes, upgrade steps and relevant PR links. Highlight major dependency upgrades that could affect users or developers and explain what they may need to check. Omit empty categories. Always end with a Full Changelog section linking to that version in the tagged file and the GitHub comparison, even when there are no highlights.
+Only GitHub prerelease notes use the audience filter. Both `gh-release` and `gh-pr-merge` keep changes that affect users or library consumers, including security fixes, compatibility changes, upgrade steps and relevant PR links. Highlight major dependency upgrades that could affect users or developers and explain what they may need to check. Omit empty categories. Always end with a Full Changelog section linking to that version in the tagged file and the GitHub comparison, even when there are no highlights.
 
 ## Adding a New Agent
 
