@@ -49,11 +49,13 @@ Skills are grouped by workflow to make related capabilities easier to discover.
 
 | Skill | What it does | Requirements |
 | --- | --- | --- |
-| [`gh-pr-review`](skills/gh-pr-review/SKILL.md) | In Codex or Claude Code, a fresh subagent reviews the PR without the parent conversation. Post one comment with suggested fixes and Low, Mid or High confidence ratings for the review and each finding. | Authenticated GitHub CLI (`gh`) with permission to comment. In Actions, grant `pull-requests: write` to the job token. |
-| [`gh-pr-review-resolve`](skills/gh-pr-review-resolve/SKILL.md) | Check findings from `gh-pr-review`, commit each fix separately and push once. Summarize fixes and dismissals in one PR comment with verification, line counts and links to commits and changed lines. | `git`, GitHub CLI (`gh`), permission to push to the PR branch and comment |
+| [`gh-pr-review`](skills/gh-pr-review/SKILL.md) | In Codex or Claude Code, a fresh subagent reviews the PR without the parent conversation. Post one comment with counts and findings ordered by bug severity, then suggestions and questions. Rate confidence for the review and each finding as Low, Mid or High. | Authenticated GitHub CLI (`gh`) with permission to comment. In Actions, grant `pull-requests: write` to the job token. |
+| [`gh-pr-review-resolve`](skills/gh-pr-review-resolve/SKILL.md) | Fix or dismiss bugs, accept or decline suggestions and answer questions. Commit each change separately and push once. Track outcomes in one comment with verification, line counts and links to commits and changed lines. | `git`, GitHub CLI (`gh`), permission to push to the PR branch and comment |
 | [`gh-copilot-review`](skills/gh-copilot-review/SKILL.md) | Request a GitHub Copilot review for a PR via `gh` CLI. | GitHub CLI (`gh`) |
 | [`gh-copilot-review-read`](skills/gh-copilot-review-read/SKILL.md) | Read GitHub Copilot PR review comments, pair them with suggestions when present, and write a markdown digest to `.opencode/review/`. | GitHub CLI (`gh`) |
 | [`gh-copilot-review-resolve`](skills/gh-copilot-review-resolve/SKILL.md) | Resolve selected GitHub Copilot PR review threads with cautious defaults, posting `addressed` or `ignored` replies via `gh` GraphQL before resolving each thread. | GitHub CLI (`gh`) |
+
+Only bugs receive a severity in [`gh-pr-review`](skills/gh-pr-review/SKILL.md#rate-bug-severity). 🔴 Critical and 🟠 High bugs block the merge recommendation. 🟡 Medium bugs should be fixed and 🔵 Low bugs can wait. Suggestions and questions are non-blocking.
 
 ### Release & Changelog
 

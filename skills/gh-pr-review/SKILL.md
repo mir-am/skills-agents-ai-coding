@@ -11,6 +11,7 @@ metadata:
 ## What I do
 
 - In coding assistants, delegate the review to a fresh subagent with an isolated conversation.
+- Classify findings as bugs, suggestions or questions. Rate the severity of bugs only.
 - Rate confidence in the review and each finding as Low, Mid or High.
 - Post one AI-generated Markdown comment in the PR conversation.
 - Return the comment URL and author login. Keep the review in memory and leave no local files.
@@ -66,12 +67,24 @@ Assess the PR diff first to understand what changed. Then inspect relevant defin
 
 Check correctness, error paths, concurrency, performance, security, readability and test coverage. Focus on issues introduced by the diff. Explain how each issue can arise and prioritize concrete impact over style. Skip praise and per-file summaries for files without findings.
 
-| Severity | When to use it |
-| --- | --- |
-| **[critical]** | A defect, security issue or data loss risk that must be fixed before merge. |
-| **[warning]** | A likely problem or performance regression that should be addressed. |
-| **[suggestion]** | An optional improvement to clarity, design or tests. |
-| **[question]** | A specific ambiguity that needs clarification from the author. |
+### Choose one type per finding
+
+- **🐛 Bug** — Describe the trigger, observed or traceable behavior, expected behavior and impact. Suggest a fix and a regression check.
+- **💡 Suggestion** — Propose an optional improvement to design, readability, performance or tests. Explain the benefit.
+- **❓ Question** — Ask one focused question when intent or a missing fact affects the assessment. Explain what depends on the answer.
+
+If a missing fact determines whether a defect exists, ask a question. Keep a bug and its proposed fix together under one ID.
+
+### Rate bug severity
+
+Choose severity by impact. Only bugs receive a severity. Suggestions and questions never block merging.
+
+| Severity | Impact | Recommendation |
+| --- | --- | --- |
+| 🔴 Critical | Data loss, severe security exposure or system-wide failure. | Must fix before merge. |
+| 🟠 High | A core feature breaks or a significant regression affects normal use. | Must fix before merge. |
+| 🟡 Medium | Specific inputs or conditions cause incorrect behavior with a workaround or recovery path. | Should fix, non-blocking. |
+| 🔵 Low | A minor defect has limited impact on users. | Can defer, non-blocking. |
 
 ## Assess confidence
 
@@ -79,21 +92,25 @@ As the reviewing AI agent, choose **Low**, **Mid** or **High** from the evidence
 
 | Confidence | Overall review | Individual finding |
 | --- | --- | --- |
-| Low | A key part of the change or its context was unavailable. | A concrete concern depends on an unverified assumption. Ask a focused question and explain what would confirm it. |
-| Mid | You reviewed the main paths but a relevant edge case or integration remains uncertain. | The code supports the concern, but a specific condition still needs confirmation. Name it. |
-| High | You checked the relevant changes, callers and edge cases with no material gaps. | You can trace the behavior directly from the code or point to a test result that demonstrates it. |
+| Low | A key part of the change or its context was unavailable. | Evidence is limited. Name the assumption and what would confirm it. |
+| Mid | You reviewed the main paths but a relevant edge case or integration remains uncertain. | The code supports the finding, but a specific condition still needs confirmation. Name it. |
+| High | You checked the relevant changes, callers and edge cases with no material gaps. | You can trace the behavior, benefit or ambiguity directly to the code, tests or requirements. |
 
 Put **Overall confidence** and a one-sentence reason just below the summary. Base it on review coverage and remaining uncertainty, even when there are no findings. Never average the finding ratings or treat a clean diff as proof of correctness.
 
-Label each finding with its severity and **Confidence**. Severity describes impact. Confidence describes how well the evidence supports the claim. Explain the rating through the evidence or missing context in the finding itself. Omit unsupported speculation.
+Label every finding with **Confidence** independently of type and bug severity. Rate the evidence for the defect, the benefit of a suggestion or the need for clarification. Explain the rating through the evidence or missing context in the finding itself. Omit unsupported speculation.
 
 ## Compose the comment
 
-Prepare one Markdown body in memory as `review_body`. Start with an AI disclosure and identify the reviewed commit. Summarize the change and group actionable findings by file, highest severity first. Give a line reference, impact and suggested fix for each finding. Include cross-file observations only when useful. Omit secrets, private context, unnecessary mentions and raw logs.
+Prepare one Markdown body in memory as `review_body`. Start with an AI disclosure and identify the reviewed commit. Summarize the change and give overall confidence. Omit secrets, private context, unnecessary mentions and raw logs.
 
 Use the heading `## AI-generated PR review` followed by `<!-- gh-pr-review:FULL_HEAD_SHA -->` with the full reviewed commit ID. Label each finding **F1**, **F2**, etc. in display order across all files. Keep IDs stable within that comment, even if reordered. New reviews start at F1. `gh-pr-review-resolve` pairs each ID with the review comment URL. Omit finding IDs when there are no findings.
 
-Express the verdict as advice in the comment. Recommend fixing blocking issues before merge, flag non-blocking concerns separately and state when there are no actionable findings in the reviewed changes. Never approve, request changes, submit a formal review or post inline replies.
+1. After overall confidence, show a summary table with counts for all three types and all four bug severities, including zeros. Count each ID once. The severity counts must sum to the bug count.
+2. List bugs across all files in Critical, High, Medium, Low order, then suggestions, then questions. Within each group sort by path and line. Use the example's heading format with ID, type, bug severity if applicable and confidence. Give each finding a file and line reference.
+3. In the recommendation, identify blocking bugs by ID and separate them from non-blocking items. If there are no findings, omit the table and findings section and state that no actionable issues were found in the reviewed changes.
+
+Keep the recommendation advisory. Never approve, request changes, submit a formal review or post inline replies.
 
 ### Example comment
 
@@ -105,13 +122,31 @@ Reviewed `a1b2c3d`. This change adds CSV export to the analytics page.
 
 **Overall confidence — Mid.** I traced row formatting but couldn't verify how the download handler sets the file encoding.
 
+| Type | Count | Bug severity |
+| --- | ---: | --- |
+| 🐛 Bug | 1 | 🔴 Critical 0 · 🟠 High 1 · 🟡 Medium 0 · 🔵 Low 0 |
+| 💡 Suggestion | 1 | — |
+| ❓ Question | 1 | — |
+
 ### Findings
 
-- **F1** **[warning] · Confidence — High.** `src/exporters/csv.ts:31` joins raw values with commas, so `Doe, Jane` becomes two columns. Quote fields containing commas, line breaks or quotes and double embedded quotes. Add a test for a name containing a comma.
+**F1 · 🐛 Bug · 🟠 High · Confidence — High**
+
+`src/csv.ts:31` joins raw fields with commas. A common name like `Doe, Jane` shifts every subsequent column in the exported row.
+
+**Suggested fix** — Quote fields containing commas, line breaks or quotes and double embedded quotes. Test that `Doe, Jane` round-trips as one field.
+
+**F2 · 💡 Suggestion · Confidence — High**
+
+`tests/csv.ts:8` repeats the same assertion for three inputs. A table-driven test would make new cases easier to add.
+
+**F3 · ❓ Question · Confidence — Mid**
+
+`src/download.ts:18` passes the CSV to a shared helper. Does that helper set a UTF-8 charset? The answer determines whether the handler needs to specify one for non-ASCII names.
 
 ### Recommendation
 
-Fix the CSV escaping before merging to prevent column shifts.
+Fix F1 before merging to prevent column shifts. F2 and F3 are non-blocking.
 ```
 
 ### Example with limited coverage and no findings
